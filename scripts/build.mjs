@@ -204,6 +204,8 @@ out('index.html', layout({
     <div class="hero-text">
       <span class="eyebrow">${esc(SITE.name)}</span>
       <h1>${esc(SITE.heroTitle)} <em>${esc(SITE.heroTitleAccent)}</em></h1>
+      <p class="hero-lead">${esc(SITE.heroText)}</p>
+      ${SITE.schedule ? `<p class="hero-schedule">${ICON.clock}<span>${esc(SITE.schedule)}</span></p>` : ''}
       <form class="hero-search" action="${r}search/" method="get" role="search">
         <label class="sr-only" for="home-q">חיפוש שיעור</label>
         ${ICON.search}

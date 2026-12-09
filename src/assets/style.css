@@ -463,6 +463,23 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .book-sellers li span { font-weight: 600; color: var(--heading); }
 .book-sellers li a { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .book-sellers li a:hover { text-decoration: underline; }
+.downloads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; position: relative; }
+.dl-card { display: flex; gap: 22px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; box-shadow: var(--shadow); transition: transform .25s, box-shadow .25s; scroll-margin-top: 100px; }
+.dl-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.dl-icon { flex: none; width: 74px; height: 92px; border-radius: 8px 18px 8px 8px; background: var(--lattice-navy), linear-gradient(150deg, var(--navy-600), var(--navy-900)); color: var(--gold); display: grid; place-items: center; align-content: center; gap: 4px; box-shadow: 0 8px 18px rgba(20, 34, 58, .25); }
+.dl-icon svg { width: 28px; height: 28px; }
+.dl-icon span { font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+.dl-body h3 { font-size: 1.35rem; font-weight: 900; margin-bottom: 6px; }
+.dl-body h3 em { font-style: normal; font-weight: 600; font-size: .75em; color: var(--accent); margin-inline-start: 6px; }
+.dl-body p { margin: 0 0 18px; color: var(--muted); line-height: 1.7; }
+.dl-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.dl-actions .btn { padding: 10px 20px; }
+.dl-size { font-weight: 500; opacity: .75; font-size: .82em; }
+.about-free { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--gold); font-weight: 700; font-size: .92rem; }
+.about-free svg { width: 16px; height: 16px; }
+.about-free:hover { text-decoration: underline; }
+@media (max-width: 900px) { .downloads { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .dl-card { padding: 20px; gap: 16px; } .dl-icon { width: 58px; height: 74px; } .dl-actions .btn { flex: 1 1 auto; justify-content: center; } }
 @media (max-width: 520px) { .book-sellers ul { grid-template-columns: 1fr; } .book-sellers { padding: 20px 18px; } }
 @media (max-width: 900px) {
   .book-item { grid-template-columns: 1fr; gap: 36px; }

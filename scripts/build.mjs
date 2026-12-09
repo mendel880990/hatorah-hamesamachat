@@ -1,8 +1,8 @@
 // Builds the static site from data/channel.json into dist/.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT } from '../src/config.mjs';
+import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT, DOWNLOADS } from '../src/config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -37,6 +37,7 @@ const ICON = {
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
   moon: '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   sun: '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
 };
@@ -373,7 +374,8 @@ out('search/index.html', layout({
 }));
 
 // Books
-const telHref = (p) => 'tel:' + p.replace(/\D/g, '');
+const fileSize = (f) => { try { const mb = statSync(path.join(root, 'src', 'assets', f)).size / 1048576; return ` <small class="dl-size" dir="ltr">${mb < 1 ? Math.max(1, Math.round(mb * 1024)) + ' KB' : mb.toFixed(1) + ' MB'}</small>`; } catch { return ''; } };
+const telHref =(p) => 'tel:' + p.replace(/\D/g, '');
 const waHref = (p) => 'https://wa.me/972' + p.replace(/\D/g, '').replace(/^0/, '');
 if (BOOKS.length) out('books/index.html', layout({
   depth: 1, title: 'ספרי הרב', canonical: 'books/', active: 'books',
@@ -414,7 +416,25 @@ if (BOOKS.length) out('books/index.html', layout({
       </div>
     </article>`).join('')}
   </div>
-</section>`,
+</section>
+${DOWNLOADS.length ? `<section class="section section-alt" id="downloads">
+  <div class="wrap">
+    <div class="section-head"><h2>להורדה חינם</h2><p>קובצי PDF לקריאה, להדפסה ולשיתוף</p></div>
+    <div class="downloads">
+      ${DOWNLOADS.map((d) => `<article class="dl-card" id="${d.slug}">
+        <div class="dl-icon">${ICON.book}<span>PDF</span></div>
+        <div class="dl-body">
+          <h3>${esc(d.title)}${d.subtitle ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
+          <p>${esc(d.text)}</p>
+          <div class="dl-actions">
+            <a class="btn btn-navy" href="${r}assets/${d.file}" download="${esc(d.downloadName || '')}">${ICON.download}הורדה${fileSize(d.file)}</a>
+            <a class="btn btn-ghost" href="${r}assets/${d.file}" target="_blank" rel="noopener">קריאה באתר</a>
+          </div>
+        </div>
+      </article>`).join('')}
+    </div>
+  </div>
+</section>` : ''}`,
 }));
 
 // About (hidden while SITE.showAbout is false)
@@ -450,7 +470,8 @@ if (SITE.showAbout) out('about/index.html', layout({
       <h2 id="about-books-h">ספריו שיצאו לאור</h2>
       <ul>${ABOUT.books.map((b) => {
         const onPage = b.slug && BOOKS.some((x) => x.slug === b.slug);
-        return `<li><h3>${onPage ? `<a href="${r}books/#${b.slug}">${esc(b.title)}</a>` : esc(b.title)}</h3><p>${esc(b.text)}</p></li>`;
+        const free = b.slug && DOWNLOADS.some((x) => x.slug === b.slug);
+        return `<li><h3>${onPage || free ? `<a href="${r}books/#${b.slug}">${esc(b.title)}</a>` : esc(b.title)}</h3><p>${esc(b.text)}</p>${free ? `<a class="about-free" href="${r}books/#${b.slug}">${ICON.download}להורדה חינם</a>` : ''}</li>`;
       }).join('')}</ul>
     </aside>` : ''}
   </div>

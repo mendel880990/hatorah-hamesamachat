@@ -32,6 +32,26 @@ export const BOOKS = [
   },
 ];
 
+// Free downloads on the books page. Files live in src/assets/books/.
+export const DOWNLOADS = [
+  {
+    slug: 'hamadrich-laavel',
+    title: 'המדריך המקוצר לאבל',
+    subtitle: 'הספר המלא',
+    text: 'קיצור הלכות אבלות בלשון קלה ובהירה, השווה לכל נפש, על פי מנהגי בני ספרד ובהתאם לפסקי מרן רבנו עובדיה יוסף זצ"ל.',
+    file: 'books/hamadrich-laavel.pdf',
+    downloadName: 'המדריך המקוצר לאבל.pdf',
+  },
+  {
+    slug: 'piskei-nida-excerpt',
+    title: 'פסקי נדה',
+    subtitle: 'תדפיס מתוך הספר',
+    text: 'טעימה מתוך הספר: הלכות טהרה למעשה על סדר השולחן ערוך, לפי מנהגי בני ספרד, אשכנז וחב"ד.',
+    file: 'books/piskei-nida-excerpt.pdf',
+    downloadName: 'פסקי נדה - תדפיס.pdf',
+  },
+];
+
 // About page text (from the rabbi). Each section: optional heading + paragraphs.
 export const ABOUT = {
   photo: 'rabbi.jpg', // in src/assets/
@@ -42,7 +62,7 @@ export const ABOUT = {
   ],
   books: [
     { title: 'פסקי נדה', slug: 'piskei-nida', text: 'הלכות טהרה למעשה על סדר השולחן ערוך, הכולל בירור והכרעה הלכתית בהתאם למנהגי בני ספרד, אשכנז וחב"ד.' },
-    { title: 'המדריך המקוצר לאבל', text: 'קיצור הלכות אבלות בלשון קלה ובהירה, השווה לכל נפש, על פי מנהגי בני ספרד ובהתאם לפסקי מרן רבנו עובדיה יוסף זצ"ל.' },
+    { title: 'המדריך המקוצר לאבל', slug: 'hamadrich-laavel', text: 'קיצור הלכות אבלות בלשון קלה ובהירה, השווה לכל נפש, על פי מנהגי בני ספרד ובהתאם לפסקי מרן רבנו עובדיה יוסף זצ"ל.' },
   ],
   closing: 'פעילותו התורנית מבקשת לשלב בין עיון מעמיק במקורות, דיוק הלכתי והנגשת דברי התורה לכלל הציבור, מתוך שאיפה להרבות תורה, להעמיק את ידיעת ההלכה ולחבר את הלומדים לעולמה העשיר והפנימי של תורת ישראל.',
 };

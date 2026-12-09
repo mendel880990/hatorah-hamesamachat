@@ -73,7 +73,7 @@ export const SITE = {
   rabbi: 'הרב גל מיכאלי',
   heroText: 'שיעורי חסידות מעמיקים, מונגשים בצורה ברורה ומאירה, המיועדים גם ללומדים ללא רקע בלימוד פנימיות התורה.',
   // Shown under the home page text ('' hides it).
-  schedule: 'השיעורים נמסרים בכל יום בכולל "אור יעקב" ברחובות בשעה 9:00',
+  schedule: 'השיעורים נמסרים בכל יום בכולל "אור יעקב" ברחובות בשעה 9:00.',
   credit: 'הקמת האתר: מנחם כהן',
   // Show the About page (set to false to hide it).
   showAbout: true,

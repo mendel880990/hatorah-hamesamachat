@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS } from '../src/config.mjs';
+import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT } from '../src/config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -409,29 +409,42 @@ if (BOOKS.length) out('books/index.html', layout({
 </section>`,
 }));
 
-// About (placeholders until real content arrives; hidden while SITE.showAbout is false)
+// About (hidden while SITE.showAbout is false)
 if (SITE.showAbout) out('about/index.html', layout({
   depth: 1, title: `אודות ${SITE.rabbi}`, canonical: 'about/', active: 'about',
+  description: ABOUT.lead,
+  image: ABOUT.photo ? SITE.url + 'assets/' + ABOUT.photo : undefined,
   body: (r) => `
-<section class="page-head">
+<section class="about-hero">
   <div class="wrap">
-    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
-    <h1>אודות ${esc(SITE.rabbi)}</h1>
-  </div>
-</section>
-<section class="section">
-  <div class="wrap about-grid">
-    <div class="portrait"><div>${ICON.user}<div>כאן תופיע תמונת הרב</div></div></div>
-    <div class="prose">
-      <h2>על הרב</h2>
-      <div class="placeholder-box">כאן יופיע הטקסט על ${esc(SITE.rabbi)}: רקע, דרכו בלימוד ובהוראה, ועל "${esc(SITE.name)}".</div>
+    <div class="about-hero-card${ABOUT.photo ? ' has-photo' : ''}">
+      ${ABOUT.photo ? `<div class="about-photo"><img src="${r}assets/${ABOUT.photo}" alt="${esc(SITE.rabbi)}"></div>` : ''}
+      <div class="about-hero-text">
+        <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
+        <small class="about-kicker">אודות</small>
+        <h1>${esc(SITE.rabbi)}</h1>
+        <p class="about-lead">${esc(ABOUT.lead)}</p>
+      </div>
     </div>
   </div>
 </section>
-<section class="section section-alt">
-  <div class="wrap">
-    <div class="section-head"><h2>ספרי הרב</h2><p>הספרים שהרב הוציא לאור</p></div>
-    <div class="books">${[1, 2, 3, 4].map((n) => `<div class="book"><div class="cover">שם הספר</div><div class="info">תיאור קצר וקישור לרכישה</div></div>`).join('')}</div>
+<section class="section">
+  <div class="wrap about-layout">
+    <article class="about-prose">
+      ${ABOUT.sections.map((s) => `<section>${s.title ? `<h2>${esc(s.title)}</h2>` : ''}${s.paras.map((p) => `<p>${esc(p)}</p>`).join('')}</section>`).join('')}
+      ${ABOUT.closing ? `<blockquote class="about-closing"><p>${esc(ABOUT.closing)}</p></blockquote>` : ''}
+      <div class="about-cta">
+        <a class="btn btn-navy" href="${r}#topics">${ICON.play}לשיעורי הרב</a>
+        ${BOOKS.length ? `<a class="btn btn-ghost" href="${r}books/">${ICON.book}ספרי הרב</a>` : ''}
+      </div>
+    </article>
+    ${ABOUT.books?.length ? `<aside class="about-books" aria-labelledby="about-books-h">
+      <h2 id="about-books-h">ספריו שיצאו לאור</h2>
+      <ul>${ABOUT.books.map((b) => {
+        const onPage = b.slug && BOOKS.some((x) => x.slug === b.slug);
+        return `<li><h3>${onPage ? `<a href="${r}books/#${b.slug}">${esc(b.title)}</a>` : esc(b.title)}</h3><p>${esc(b.text)}</p></li>`;
+      }).join('')}</ul>
+    </aside>` : ''}
   </div>
 </section>`,
 }));

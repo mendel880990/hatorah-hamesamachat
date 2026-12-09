@@ -396,6 +396,8 @@ if (BOOKS.length) out('books/index.html', layout({
       <div class="book-info">
         <h2>${esc(b.title)}${b.subtitle ? ` <em>${esc(b.subtitle)}</em>` : ''}</h2>
         ${b.intro ? `<p class="book-intro">${esc(b.intro)}</p>` : ''}
+        ${(b.paras || []).map((p) => `<p class="book-para">${esc(p)}</p>`).join('')}
+        ${b.pointsTitle ? `<h3 class="book-sub">${esc(b.pointsTitle)}</h3>` : ''}
         ${b.points?.length ? `<ul class="book-points">${b.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
         <div class="book-meta">
           ${b.price ? `<div><small>מחיר</small><b>${esc(b.price)}</b></div>` : ''}
@@ -404,6 +406,10 @@ if (BOOKS.length) out('books/index.html', layout({
         ${b.phone ? `<div class="book-actions">
           <a class="btn btn-navy" href="${telHref(b.phone)}">${ICON.phone}לפרטים: ${esc(b.phone)}</a>
           <a class="btn btn-wa" href="${waHref(b.phone)}?text=${encodeURIComponent(`שלום, אשמח לפרטים על הספר "${b.title}"`)}" target="_blank" rel="noopener">${ICON.wa}הודעה בוואטסאפ</a>
+        </div>` : ''}
+        ${b.sellers?.length ? `<div class="book-sellers">
+          <h3 class="book-sub">נקודות מכירה</h3>
+          <ul>${b.sellers.map(([city, ph]) => `<li><span>${esc(city)}</span><a href="${telHref(ph)}" dir="ltr">${esc(ph.replace(/^(\d{3})(\d+)/, '$1-$2'))}</a></li>`).join('')}</ul>
         </div>` : ''}
       </div>
     </article>`).join('')}

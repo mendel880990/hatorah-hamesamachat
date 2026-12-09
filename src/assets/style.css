@@ -453,6 +453,17 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .book-meta small { color: var(--muted); font-size: .82rem; font-weight: 600; }
 .book-meta b { color: var(--heading); font-size: 1.2rem; font-family: var(--head); }
 .book-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.book-intro { font-family: var(--head); font-size: 1.4rem; font-weight: 700; }
+.book-para { font-size: 1.05rem; line-height: 1.85; margin: 0 0 14px; color: var(--text); }
+.book-sub { font-size: 1.25rem; font-weight: 900; margin: 26px 0 14px; color: var(--heading); }
+.book-sellers { margin-top: 34px; padding: 24px 26px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.book-sellers .book-sub { margin-top: 0; }
+.book-sellers ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.book-sellers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.book-sellers li span { font-weight: 600; color: var(--heading); }
+.book-sellers li a { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.book-sellers li a:hover { text-decoration: underline; }
+@media (max-width: 520px) { .book-sellers ul { grid-template-columns: 1fr; } .book-sellers { padding: 20px 18px; } }
 @media (max-width: 900px) {
   .book-item { grid-template-columns: 1fr; gap: 36px; }
   .book-poster { max-width: 460px; margin-inline: auto; width: 100%; }

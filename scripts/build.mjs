@@ -1,0 +1,456 @@
+// Builds the static site from data/channel.json into dist/.
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS } from '../src/config.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(root, 'dist');
+const dataFile = path.join(root, 'data', 'channel.json');
+if (!existsSync(dataFile)) { console.error('אין נתונים: הרץ קודם npm run fetch'); process.exit(1); }
+const data = JSON.parse(readFileSync(dataFile, 'utf8'));
+
+/* ---------- helpers ---------- */
+const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDur = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const fmtLong = (s) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} שע׳ ${m} דק׳` : `${m} דק׳`; };
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+const fmtHours = (s) => Math.round(s / 3600).toLocaleString('he-IL');
+const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
+const firstPara = (s) => clip((s || '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim(), 180);
+
+const ICON = {
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  yt: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1-5.8 3.1z"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  arrowL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  moon: '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  sun: '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+};
+
+/* ---------- topics ---------- */
+const slugFor = (title, id) => (TOPIC_SLUGS.find(([word]) => title.includes(word)) || [, id])[1];
+const used = new Set();
+let topics = data.playlists.map((p) => {
+  let slug = slugFor(p.title, p.id);
+  if (used.has(slug)) slug = p.id;
+  used.add(slug);
+  // Series run from the first lesson to the last. Some playlists are kept newest-first on
+  // YouTube; when most neighbouring lessons go back in time, flip the order.
+  const ids = p.videoIds.filter((id) => data.videos[id]);
+  const dates = ids.map((id) => data.videos[id].publishedAt);
+  let back = 0, fwd = 0;
+  for (let i = 1; i < dates.length; i++) dates[i] < dates[i - 1] ? back++ : dates[i] > dates[i - 1] && fwd++;
+  if (back > fwd) ids.reverse();
+  const description = slug in TOPIC_DESCRIPTIONS ? TOPIC_DESCRIPTIONS[slug] : p.description;
+  return { slug, title: p.title, description, ids, thumb: p.thumb };
+});
+topics.sort((a, b) => {
+  const ia = TOPIC_ORDER.indexOf(a.slug), ib = TOPIC_ORDER.indexOf(b.slug);
+  return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+});
+const inAny = new Set(topics.flatMap((t) => t.ids));
+const loose = Object.values(data.videos).filter((v) => !inAny.has(v.id)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+if (loose.length) topics.push({ ...MORE_TOPIC, ids: loose.map((v) => v.id), thumb: loose[0].thumb });
+
+const videos = Object.values(data.videos).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+const topicsOf = (id) => topics.filter((t) => t.ids.includes(id));
+const topicTitles = Object.fromEntries(topics.map((t) => [t.slug, t.title]));
+const totalSeconds = videos.reduce((s, v) => s + v.duration, 0);
+const thumbOf = (id) => data.videos[id]?.thumb || '';
+
+/* ---------- layout ---------- */
+const BASE_PATH = new URL(SITE.url).pathname; // e.g. /hatorah-hamesamachat/
+
+function layout({ depth, title, description, image, canonical, active, body, absolute }) {
+  const r = absolute ? BASE_PATH : depth ? '../'.repeat(depth) : './';
+  const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} – ${SITE.tagline}`;
+  const desc = description || `${SITE.tagline}. ${SITE.heroText}`;
+  const url = SITE.url + (canonical || '');
+  const nav = [['', 'ראשי', 'home'], ['#topics', 'נושאים', 'topics'], ['search/', 'חיפוש', 'search'], ...(BOOKS.length ? [['books/', 'ספרים', 'books']] : []), ...(SITE.showAbout ? [['about/', 'אודות', 'about']] : [])];
+  return `<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(fullTitle)}</title>
+<meta name="description" content="${esc(clip(desc, 160))}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:site_name" content="${esc(SITE.name)}">
+<meta property="og:title" content="${esc(title || SITE.name)}">
+<meta property="og:description" content="${esc(clip(desc, 200))}">
+<meta property="og:url" content="${esc(url)}">
+${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#faf6ee">
+<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="${r}assets/style.css">
+</head>
+<body data-root="${r}">
+<header class="site-header">
+  <span class="bh">ב"ה</span>
+  <div class="wrap">
+    <a class="brand" href="${r}" aria-label="${esc(SITE.name)} – דף הבית">
+      <span class="brand-mark">${ICON.book}</span>
+      <span class="brand-text"><strong>${esc(SITE.name)}</strong><span>${esc(SITE.tagline)}</span></span>
+    </a>
+    <nav class="main-nav" id="main-nav" aria-label="ניווט ראשי">
+      ${nav.map(([href, label, key]) => `<a href="${r}${href}"${active === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+      <a class="btn-yt" href="${esc(SITE.youtube)}" target="_blank" rel="noopener">${ICON.yt}הרשמה לערוץ</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="מעבר בין מצב בהיר לכהה" title="מצב בהיר / כהה">${ICON.moon}${ICON.sun}</button>
+  </div>
+</header>
+<nav class="tabbar" aria-label="ניווט בטלפון">
+  <a href="${r}"${active === 'home' ? ' aria-current="page"' : ''}>${ICON.home}<span>ראשי</span></a>
+  <a href="${r}#topics"${active === 'topics' ? ' aria-current="page"' : ''}>${ICON.grid}<span>נושאים</span></a>
+  <a href="${r}search/"${active === 'search' ? ' aria-current="page"' : ''}>${ICON.search}<span>חיפוש</span></a>
+  ${BOOKS.length ? `<a href="${r}books/"${active === 'books' ? ' aria-current="page"' : ''}>${ICON.book}<span>ספרים</span></a>` : ''}
+  ${SITE.showAbout ? `<a href="${r}about/"${active === 'about' ? ' aria-current="page"' : ''}>${ICON.info}<span>אודות</span></a>` : ''}
+  <a href="${esc(SITE.youtube)}" target="_blank" rel="noopener" class="tab-yt">${ICON.yt}<span>יוטיוב</span></a>
+</nav>
+<main>
+${body(r)}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="${r}"><span class="brand-mark">${ICON.book}</span><span class="brand-text"><strong>${esc(SITE.name)}</strong><span>${esc(SITE.tagline)}</span></span></a>
+      </div>
+      <div>
+        <h4>נושאים</h4>
+        <ul class="topics">${topics.map((t) => `<li><a href="${r}topic/${t.slug}/">${esc(t.title)}</a></li>`).join('')}</ul>
+      </div>
+      <div>
+        <h4>האתר</h4>
+        <ul>
+          <li><a href="${r}search/">חיפוש שיעורים</a></li>
+          ${BOOKS.length ? `<li><a href="${r}books/">ספרי הרב</a></li>` : ''}
+          ${SITE.showAbout ? `<li><a href="${r}about/">אודות</a></li>` : ''}
+          <li><a href="${esc(SITE.youtube)}" target="_blank" rel="noopener">ערוץ היוטיוב</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copy">© ${new Date().getFullYear()} ${esc(SITE.name)} · ${esc(SITE.rabbi)}${SITE.credit ? `<small class="credit">${esc(SITE.credit)}</small>` : ''}</div>
+  </div>
+</footer>
+<script src="${r}assets/app.js" defer></script>
+</body>
+</html>`;
+}
+
+function lessonCard(r, v, { num, topic } = {}) {
+  const t = topic || topicsOf(v.id)[0];
+  return `<a class="lesson-card" href="${r}lesson/${v.id}/" data-vid="${v.id}" data-search="${esc(v.title + ' ' + clip(v.description, 400))}">
+    <div class="thumb" style="background-image:url('${esc(v.thumb)}')">
+      ${num ? `<span class="num">${num}</span>` : ''}
+      <span class="seen">${ICON.check}נצפה</span>
+      <span class="dur">${fmtDur(v.duration)}</span>
+    </div>
+    <div class="bar"><i></i></div>
+    <div class="body">
+      ${t && !num ? `<span class="topic-tag">${esc(t.title)}</span>` : ''}
+      <h3>${esc(v.title)}</h3>
+      <div class="foot"><span class="date">${fmtDate(v.publishedAt)}</span><span class="watch">לצפייה ${ICON.play}</span></div>
+    </div>
+  </a>`;
+}
+
+function topicCard(r, t) {
+  return `<a class="topic-card" href="${r}topic/${t.slug}/" data-vids="${t.ids.join(',')}">
+    <div class="img" style="background-image:url('${esc(thumbOf(t.ids[0]) || t.thumb)}')"></div>
+    <div class="overlay">
+      <span class="count">${t.ids.length} שיעורים</span>
+      <h3>${esc(t.title)}</h3>
+      <span class="go">לסדרה ${ICON.arrowL}</span>
+      <div class="progress"><i></i></div>
+    </div>
+  </a>`;
+}
+
+const out = (rel, html) => { const f = path.join(dist, rel); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, html); };
+
+/* ---------- build ---------- */
+rmSync(dist, { recursive: true, force: true });
+cpSync(path.join(root, 'src', 'assets'), path.join(dist, 'assets'), { recursive: true });
+
+// Home
+const latest = videos[0];
+out('index.html', layout({
+  depth: 0, active: 'home', image: latest?.thumb,
+  body: (r) => `
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <span class="eyebrow">${esc(SITE.name)}</span>
+      <h1>${esc(SITE.heroTitle)} <em>${esc(SITE.heroTitleAccent)}</em></h1>
+      <form class="hero-search" action="${r}search/" method="get" role="search">
+        <label class="sr-only" for="home-q">חיפוש שיעור</label>
+        ${ICON.search}
+        <input id="home-q" name="q" type="search" placeholder="חפשו שיעור, פרק או נושא…" autocomplete="off">
+        <button class="btn btn-gold" type="submit">חיפוש</button>
+      </form>
+      <div class="hero-actions">
+        <a class="btn btn-navy" href="${r}lesson/${latest.id}/">${ICON.play}לשיעור האחרון</a>
+        <a class="btn btn-ghost" href="#topics">לכל הנושאים</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>${videos.length.toLocaleString('he-IL')}</b><span>שיעורים</span></div>
+        <div><b>${topics.length}</b><span>נושאים</span></div>
+        <div><b>${fmtHours(totalSeconds)}</b><span>שעות לימוד</span></div>
+      </div>
+    </div>
+    <div class="hero-latest"><div class="frame">
+      <button class="lite-yt" data-vid="${latest.id}" data-title="${esc(latest.title)}" style="background-image:url('${esc(latest.thumb)}')" aria-label="הפעלת השיעור: ${esc(latest.title)}"><span class="play">${ICON.play}</span></button>
+      <div class="meta">
+        <span class="label">השיעור האחרון · ${fmtDate(latest.publishedAt)}</span>
+        <h2><a href="${r}lesson/${latest.id}/">${esc(latest.title)}</a></h2>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="section continue" id="continue">
+  <div class="wrap">
+    <div class="section-head"><h2>המשך ללמוד</h2><p>השיעורים שהתחלת ועוד לא סיימת</p></div>
+    <div class="lesson-grid"></div>
+  </div>
+</section>
+
+<section class="section section-alt" id="topics">
+  <div class="wrap">
+    <div class="section-head"><h2>נושאי הלימוד</h2><p>כל סדרה מסודרת לפי סדר השיעורים, מההתחלה ועד הסוף</p></div>
+    <div class="topic-grid">${topics.map((t) => topicCard(r, t)).join('')}</div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2>שיעורים חדשים</h2><p>השיעורים האחרונים שעלו</p></div>
+    <div class="lesson-grid">${videos.slice(0, 8).map((v) => lessonCard(r, v)).join('')}</div>
+    <div class="section-more"><a class="btn btn-navy" href="${r}search/">לכל השיעורים ${ICON.arrowL}</a></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="subscribe">
+    <div><h2>שיעור חדש? <em>תדעו ראשונים</em></h2><p>הירשמו לערוץ היוטיוב וקבלו התראה על כל שיעור שעולה.</p></div>
+    <a class="btn btn-gold" href="${esc(SITE.youtube)}" target="_blank" rel="noopener">${ICON.yt}הרשמה לערוץ</a>
+  </div>
+</section>`,
+}));
+
+// Topic pages
+for (const t of topics) {
+  const list = t.ids.map((id) => data.videos[id]).filter(Boolean);
+  const secs = list.reduce((s, v) => s + v.duration, 0);
+  out(`topic/${t.slug}/index.html`, layout({
+    depth: 2, title: t.title, description: t.description || `${list.length} שיעורים בנושא ${t.title} – ${SITE.tagline}`,
+    image: list[0]?.thumb, canonical: `topic/${t.slug}/`, active: 'topics',
+    body: (r) => `
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a><span aria-hidden="true">›</span><a href="${r}#topics">נושאים</a></nav>
+    <h1>${esc(t.title)}</h1>
+    ${t.description ? `<p class="sub">${esc(firstPara(t.description))}</p>` : ''}
+    <div class="topic-meta">
+      <span class="pill">${ICON.list}${list.length} שיעורים</span>
+      <span class="pill">${ICON.clock}${fmtLong(secs)}</span>
+      <div class="topic-progress" data-vids="${t.ids.join(',')}"><span class="progress-text"></span><div class="track"><i></i></div></div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="toolbar">
+      <label class="search-box"><span class="sr-only">חיפוש בנושא</span>${ICON.search}<input id="topic-filter" type="search" placeholder="חיפוש בתוך ${esc(t.title)}…" autocomplete="off"></label>
+      <span class="result-count" id="topic-count" aria-live="polite"></span>
+    </div>
+    <div class="lesson-grid" id="topic-lessons">${list.map((v, i) => lessonCard(r, v, { num: t.slug === MORE_TOPIC.slug ? null : i + 1, topic: t })).join('')}</div>
+    <p class="empty" id="topic-empty">לא נמצאו שיעורים מתאימים.</p>
+  </div>
+</section>`,
+  }));
+}
+
+// Lesson pages
+const linkify = (text) => esc(text)
+  .replace(/(https?:\/\/[^\s<]+[^\s<.,:;"')\]])/g, '<a href="$1" target="_blank" rel="noopener nofollow">$1</a>')
+  .replace(/(^|[\s(])((?:\d{1,2}:)?\d{1,2}:\d{2})(?=[\s).,\-–]|$)/gm, (m, pre, ts) => {
+    const secs = ts.split(':').reduce((a, n) => a * 60 + Number(n), 0);
+    return `${pre}<button class="ts" data-t="${secs}" type="button">${ts}</button>`;
+  });
+
+for (const v of videos) {
+  const vt = topicsOf(v.id);
+  const main = vt[0];
+  const idx = main ? main.ids.indexOf(v.id) : -1;
+  const prev = idx > 0 ? data.videos[main.ids[idx - 1]] : null;
+  const next = main && idx >= 0 && idx < main.ids.length - 1 ? data.videos[main.ids[idx + 1]] : null;
+  const shareText = `${v.title} – ${SITE.name}\n${SITE.url}lesson/${v.id}/`;
+  out(`lesson/${v.id}/index.html`, layout({
+    depth: 2, title: v.title, description: firstPara(v.description) || `${v.title} – ${SITE.tagline}`,
+    image: v.thumb, canonical: `lesson/${v.id}/`,
+    body: (r) => `
+<section class="section" style="padding-top:36px">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר" style="color:var(--muted);margin-bottom:18px"><a href="${r}">ראשי</a><span aria-hidden="true">›</span>${main ? `<a href="${r}topic/${main.slug}/">${esc(main.title)}</a>` : `<a href="${r}search/">שיעורים</a>`}</nav>
+    <div class="lesson-layout">
+      <article>
+        <div class="player" id="player" data-vid="${v.id}" data-d="${v.duration}"><div id="player-frame"></div></div>
+        <div class="resume-note" role="status"><span>עצרת באמצע השיעור, בדקה <b class="resume-time"></b>.</span><span><button class="resume-go" type="button">להמשיך מאותה נקודה</button> · <button class="resume-x" type="button">מההתחלה</button></span></div>
+        <h1 class="lesson-title">${esc(v.title)}</h1>
+        <div class="lesson-facts">
+          <span>${ICON.cal}${fmtDate(v.publishedAt)}</span>
+          <span>${ICON.clock}${fmtLong(v.duration)}</span>
+          ${main && idx >= 0 && main.slug !== MORE_TOPIC.slug ? `<span>${ICON.list}שיעור ${idx + 1} מתוך ${main.ids.length}</span>` : ''}
+          ${vt.map((t) => `<a class="chip" href="${r}topic/${t.slug}/">${esc(t.title)}</a>`).join('')}
+        </div>
+        <div class="lesson-actions">
+          <button class="mark-done" type="button" aria-pressed="false"><span class="md-box">${ICON.check}</span><span class="md-text"><b>סימון השיעור כנצפה</b><small></small></span></button>
+          <a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">${ICON.wa}שיתוף בוואטסאפ</a>
+        </div>
+        ${main && main.slug !== MORE_TOPIC.slug && (prev || next) ? `<nav class="prev-next" aria-label="ניווט בסדרה">
+          ${prev ? `<a class="prev" href="${r}lesson/${prev.id}/"><small>→ השיעור הקודם</small><b>${esc(prev.title)}</b></a>` : '<span class="placeholder"></span>'}
+          ${next ? `<a class="next" href="${r}lesson/${next.id}/"><small>השיעור הבא ←</small><b>${esc(next.title)}</b></a>` : '<span class="placeholder"></span>'}
+        </nav>` : ''}
+        ${v.description.trim() ? `<div class="description"><h2>על השיעור</h2>${linkify(v.description.trim())}</div>` : ''}
+      </article>
+      ${main ? `<aside class="series" aria-label="שיעורים בסדרה">
+        <header><small>${main.slug === MORE_TOPIC.slug ? 'עוד שיעורים' : 'הסדרה'}</small><h3><a href="${r}topic/${main.slug}/">${esc(main.title)}</a></h3></header>
+        <ol>${main.ids.map((id, i) => { const x = data.videos[id]; if (!x) return ''; return `<li data-vid="${id}"><a href="${r}lesson/${id}/"${id === v.id ? ' aria-current="true"' : ''}><span class="n">${i + 1}</span><span class="t" style="background-image:url('${esc(x.thumb.replace(/(maxres|sd|hq)default/, 'mqdefault'))}')"></span><span class="tt">${esc(x.title)}</span></a></li>`; }).join('')}</ol>
+      </aside>` : ''}
+    </div>
+  </div>
+</section>`,
+  }));
+}
+
+// Search
+out('search/index.html', layout({
+  depth: 1, title: 'חיפוש שיעורים', canonical: 'search/', active: 'search',
+  body: (r) => `
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
+    <h1>חיפוש שיעורים</h1>
+    <p class="sub">חפשו לפי מילים מהכותרת או מתיאור השיעור, וסננו לפי נושא.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="toolbar">
+      <label class="search-box"><span class="sr-only">מילות חיפוש</span>${ICON.search}<input id="q" type="search" placeholder="למשל: אהבת ישראל, חנוכה, פרק לב…" autocomplete="off" autofocus></label>
+      <label><span class="sr-only">נושא</span><select id="topic"><option value="">כל הנושאים</option>${topics.map((t) => `<option value="${t.slug}">${esc(t.title)}</option>`).join('')}</select></label>
+    </div>
+    <p class="result-count" id="result-count" aria-live="polite" style="margin:-12px 0 20px"></p>
+    <div class="lesson-grid" id="results"></div>
+    <p class="empty" id="search-empty">לא נמצאו שיעורים. נסו מילה אחרת או הסירו את סינון הנושא.</p>
+  </div>
+</section>`,
+}));
+
+// Books
+const telHref = (p) => 'tel:' + p.replace(/\D/g, '');
+const waHref = (p) => 'https://wa.me/972' + p.replace(/\D/g, '').replace(/^0/, '');
+if (BOOKS.length) out('books/index.html', layout({
+  depth: 1, title: 'ספרי הרב', canonical: 'books/', active: 'books',
+  description: `ספרים מאת ${SITE.rabbi}: ${BOOKS.map((b) => b.title).join(', ')}.`,
+  image: SITE.url + 'assets/' + BOOKS[0].image,
+  body: (r) => `
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
+    <h1>ספרי הרב</h1>
+    <p class="sub">ספרים שיצאו לאור מאת ${esc(SITE.rabbi)}.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap books-list">
+    ${BOOKS.map((b) => `<article class="book-item" id="${b.slug}">
+      <a class="book-poster" href="${r}assets/${b.image}" target="_blank" rel="noopener" title="פתיחת המודעה בגודל מלא">
+        <img src="${r}assets/${b.image}" alt="${esc(b.imageAlt || b.title)}" loading="lazy">
+      </a>
+      <div class="book-info">
+        <h2>${esc(b.title)}${b.subtitle ? ` <em>${esc(b.subtitle)}</em>` : ''}</h2>
+        ${b.intro ? `<p class="book-intro">${esc(b.intro)}</p>` : ''}
+        ${b.points?.length ? `<ul class="book-points">${b.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+        <div class="book-meta">
+          ${b.price ? `<div><small>מחיר</small><b>${esc(b.price)}</b></div>` : ''}
+          ${b.where ? `<div><small>היכן להשיג</small><b>${esc(b.where)}</b></div>` : ''}
+        </div>
+        ${b.phone ? `<div class="book-actions">
+          <a class="btn btn-navy" href="${telHref(b.phone)}">${ICON.phone}לפרטים: ${esc(b.phone)}</a>
+          <a class="btn btn-wa" href="${waHref(b.phone)}?text=${encodeURIComponent(`שלום, אשמח לפרטים על הספר "${b.title}"`)}" target="_blank" rel="noopener">${ICON.wa}הודעה בוואטסאפ</a>
+        </div>` : ''}
+      </div>
+    </article>`).join('')}
+  </div>
+</section>`,
+}));
+
+// About (placeholders until real content arrives; hidden while SITE.showAbout is false)
+if (SITE.showAbout) out('about/index.html', layout({
+  depth: 1, title: `אודות ${SITE.rabbi}`, canonical: 'about/', active: 'about',
+  body: (r) => `
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
+    <h1>אודות ${esc(SITE.rabbi)}</h1>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap about-grid">
+    <div class="portrait"><div>${ICON.user}<div>כאן תופיע תמונת הרב</div></div></div>
+    <div class="prose">
+      <h2>על הרב</h2>
+      <div class="placeholder-box">כאן יופיע הטקסט על ${esc(SITE.rabbi)}: רקע, דרכו בלימוד ובהוראה, ועל "${esc(SITE.name)}".</div>
+    </div>
+  </div>
+</section>
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="section-head"><h2>ספרי הרב</h2><p>הספרים שהרב הוציא לאור</p></div>
+    <div class="books">${[1, 2, 3, 4].map((n) => `<div class="book"><div class="cover">שם הספר</div><div class="info">תיאור קצר וקישור לרכישה</div></div>`).join('')}</div>
+  </div>
+</section>`,
+}));
+
+// 404
+out('404.html', layout({
+  depth: 0, absolute: true, title: 'הדף לא נמצא',
+  body: (r) => `<section class="section"><div class="wrap" style="text-align:center"><h1 style="color:var(--navy);font-size:2.4rem">הדף לא נמצא</h1><p style="color:var(--muted)">ייתכן שהשיעור הוסר או שהקישור שגוי.</p><p><a class="btn btn-navy" href="${r}">לדף הבית</a></p></div></section>`,
+}));
+
+// Search index for the browser (search page + "continue learning")
+out('assets/index.json', JSON.stringify({
+  topics: topicTitles,
+  videos: videos.map((v) => ({ id: v.id, t: v.title, d: clip(v.description.replace(/\s+/g, ' '), 300), p: topicsOf(v.id).map((t) => t.slug), du: v.duration, dt: fmtDate(v.publishedAt), th: v.thumb.replace(/maxresdefault|sddefault/, 'hqdefault') })),
+}));
+
+// Sitemap
+const urls = ['', 'search/', ...(BOOKS.length ? ['books/'] : []),...(SITE.showAbout ? ['about/'] : []),...topics.map((t) => `topic/${t.slug}/`), ...videos.map((v) => `lesson/${v.id}/`)];
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>`);
+out('.nojekyll', '');
+
+console.log(`נבנו ${videos.length} דפי שיעור, ${topics.length} נושאים, דף בית, חיפוש${SITE.showAbout ? ' ואודות' : ''} → dist/`);

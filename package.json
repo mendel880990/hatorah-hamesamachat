@@ -1,0 +1,13 @@
+{
+  "name": "hatorah-hamesamachat",
+  "private": true,
+  "type": "module",
+  "description": "אתר שיעורי החסידות של הרב גל מיכאלי – התורה המשמחת",
+  "scripts": {
+    "fetch": "node scripts/fetch-youtube.mjs",
+    "build": "node scripts/build.mjs",
+    "update": "node scripts/fetch-youtube.mjs && node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=20.12" }
+}

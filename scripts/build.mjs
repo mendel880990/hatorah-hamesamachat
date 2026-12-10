@@ -96,7 +96,10 @@ function layout({ depth, title, description, image, canonical, active, body, abs
 <meta property="og:title" content="${esc(title || SITE.name)}">
 <meta property="og:description" content="${esc(clip(desc, 200))}">
 <meta property="og:url" content="${esc(url)}">
-${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
+${image ? `<meta property="og:image" content="${esc(image)}">` : `<meta property="og:image" content="${SITE.url}assets/og-image.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(SITE.name)} – ${esc(SITE.heroTitle)} ${esc(SITE.heroTitleAccent)}">`}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#faf6ee">
 <script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -198,7 +201,7 @@ cpSync(path.join(root, 'src', 'assets'), path.join(dist, 'assets'), { recursive:
 // Home
 const latest = videos[0];
 out('index.html', layout({
-  depth: 0, active: 'home', image: latest?.thumb,
+  depth: 0, active: 'home',
   body: (r) => `
 <section class="hero">
   <div class="wrap">
@@ -269,7 +272,7 @@ for (const t of topics) {
   const secs = list.reduce((s, v) => s + v.duration, 0);
   out(`topic/${t.slug}/index.html`, layout({
     depth: 2, title: t.title, description: t.description || `${list.length} שיעורים בנושא ${t.title} – ${SITE.tagline}`,
-    image: list[0]?.thumb, canonical: `topic/${t.slug}/`, active: 'topics',
+    canonical: `topic/${t.slug}/`, active: 'topics',
     body: (r) => `
 <section class="page-head">
   <div class="wrap">

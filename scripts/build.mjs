@@ -500,5 +500,7 @@ out('assets/index.json', JSON.stringify({
 const urls = ['', 'search/', ...(BOOKS.length ? ['books/'] : []),...(SITE.showAbout ? ['about/'] : []),...topics.map((t) => `topic/${t.slug}/`), ...videos.map((v) => `lesson/${v.id}/`)];
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>`);
 out('.nojekyll', '');
+// Google Search Console ownership check (must stay)
+out('google87d9bee9e1910b81.html', 'google-site-verification: google87d9bee9e1910b81.html');
 
 console.log(`נבנו ${videos.length} דפי שיעור, ${topics.length} נושאים, דף בית, חיפוש${SITE.showAbout ? ' ואודות' : ''} → dist/`);

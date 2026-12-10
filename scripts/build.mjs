@@ -425,9 +425,12 @@ ${DOWNLOADS.length ? `<section class="section section-alt" id="downloads">
     <div class="section-head"><h2>להורדה חינם</h2><p>קובצי PDF לקריאה, להדפסה ולשיתוף</p></div>
     <div class="downloads">
       ${DOWNLOADS.map((d) => `<article class="dl-card" id="${d.slug}">
-        <div class="dl-icon">${ICON.book}<span>PDF</span></div>
+        ${d.cover
+          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" aria-label="פתיחת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
+          : `<div class="dl-icon">${ICON.book}<span>PDF</span></div>`}
         <div class="dl-body">
           <h3>${esc(d.title)}${d.subtitle ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
+          ${d.pages ? `<small class="dl-pages">${d.pages} עמודים</small>` : ''}
           <p>${esc(d.text)}</p>
           <div class="dl-actions">
             <a class="btn btn-navy" href="${r}assets/${d.file}" download="${esc(d.downloadName || '')}">${ICON.download}הורדה${fileSize(d.file)}</a>

@@ -469,6 +469,12 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .dl-icon { flex: none; width: 74px; height: 92px; border-radius: 8px 18px 8px 8px; background: var(--lattice-navy), linear-gradient(150deg, var(--navy-600), var(--navy-900)); color: var(--gold); display: grid; place-items: center; align-content: center; gap: 4px; box-shadow: 0 8px 18px rgba(20, 34, 58, .25); }
 .dl-icon svg { width: 28px; height: 28px; }
 .dl-icon span { font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+.dl-cover { flex: none; position: relative; width: 124px; border-radius: 3px 8px 8px 3px; transition: transform .3s; }
+.dl-cover img { display: block; width: 100%; height: auto; border-radius: 3px 8px 8px 3px; box-shadow: -4px 0 0 rgba(0, 0, 0, .18) inset, 0 12px 26px rgba(20, 34, 58, .3), 0 2px 5px rgba(20, 34, 58, .2); }
+.dl-cover::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 7px; border-radius: 3px 0 0 3px; background: linear-gradient(90deg, rgba(0, 0, 0, .22), rgba(255, 255, 255, .08) 60%, transparent); pointer-events: none; }
+.dl-cover span { position: absolute; bottom: 8px; right: -8px; background: var(--gold); color: var(--navy-900); font-size: .68rem; font-weight: 800; letter-spacing: .1em; padding: 3px 8px; border-radius: 6px; box-shadow: 0 4px 10px rgba(0, 0, 0, .2); }
+.dl-card:hover .dl-cover { transform: translateY(-3px) rotate(-1.5deg); }
+.dl-pages { display: block; color: var(--accent); font-weight: 600; margin: -2px 0 8px; }
 .dl-body h3 { font-size: 1.35rem; font-weight: 900; margin-bottom: 6px; }
 .dl-body h3 em { font-style: normal; font-weight: 600; font-size: .75em; color: var(--accent); margin-inline-start: 6px; }
 .dl-body p { margin: 0 0 18px; color: var(--muted); line-height: 1.7; }
@@ -479,7 +485,7 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .about-free svg { width: 16px; height: 16px; }
 .about-free:hover { text-decoration: underline; }
 @media (max-width: 900px) { .downloads { grid-template-columns: 1fr; } }
-@media (max-width: 520px) { .dl-card { padding: 20px; gap: 16px; } .dl-icon { width: 58px; height: 74px; } .dl-actions .btn { flex: 1 1 auto; justify-content: center; } }
+@media (max-width: 520px) { .dl-card { padding: 20px; gap: 16px; } .dl-icon { width: 58px; height: 74px; } .dl-cover { width: 92px; } .dl-actions .btn { flex: 1 1 auto; justify-content: center; } }
 @media (max-width: 520px) { .book-sellers ul { grid-template-columns: 1fr; } .book-sellers { padding: 20px 18px; } }
 @media (max-width: 900px) {
   .book-item { grid-template-columns: 1fr; gap: 36px; }

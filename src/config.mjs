@@ -40,6 +40,8 @@ export const DOWNLOADS = [
     subtitle: 'הספר המלא',
     text: 'קיצור הלכות אבלות בלשון קלה ובהירה, השווה לכל נפש, על פי מנהגי בני ספרד ובהתאם לפסקי מרן רבנו עובדיה יוסף זצ"ל.',
     file: 'books/hamadrich-laavel.pdf',
+    cover: 'books/cover-hamadrich-laavel.jpg',
+    pages: 146,
     downloadName: 'המדריך המקוצר לאבל.pdf',
   },
   {
@@ -48,6 +50,8 @@ export const DOWNLOADS = [
     subtitle: 'תדפיס מתוך הספר',
     text: 'טעימה מתוך הספר: הלכות טהרה למעשה על סדר השולחן ערוך, לפי מנהגי בני ספרד, אשכנז וחב"ד.',
     file: 'books/piskei-nida-excerpt.pdf',
+    cover: 'books/cover-piskei-nida-excerpt.jpg',
+    pages: 42,
     downloadName: 'פסקי נדה - תדפיס.pdf',
   },
 ];

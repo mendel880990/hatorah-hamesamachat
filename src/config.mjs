@@ -81,7 +81,7 @@ export const SITE = {
   credit: 'הקמת האתר: מנחם כהן',
   // Contact shown next to the credit, for anyone who wants a similar site ('' hides it).
   creditEmail: 'mendel880990@gmail.com',
-  creditEmailLabel: 'לבניית אתר דומה:',
+  creditEmailLabel: '',
   // Show the About page (set to false to hide it).
   showAbout: true,
   heroTitle: 'שיעורי חסידות והלכה',

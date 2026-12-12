@@ -338,6 +338,37 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .player-audio iframe { position: static; inset: auto; width: 100%; height: 230px; border: 0; border-radius: 12px; background: #202124; display: block; }
 .player-audio .pa-open { color: rgba(255, 255, 255, .6); font-size: .78rem; justify-self: center; text-decoration: underline; text-underline-offset: 2px; }
 .player-audio .pa-open:hover { color: var(--gold); }
+/* our own audio player */
+.ap .pa-art { position: relative; }
+.ap .pa-art::after { background: linear-gradient(to bottom, transparent 60%, rgba(20, 34, 58, .95)); }
+.ap .pa-art .pa-kicker { position: absolute; bottom: 14px; inset-inline-start: 18px; z-index: 1; }
+.ap-panel { padding: 14px 22px 20px; display: grid; gap: 12px; color: #fff; }
+.ap-seek { display: flex; align-items: center; gap: 12px; font-size: .85rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .75); }
+.ap-seek span { min-width: 3.6em; text-align: center; }
+.ap-range { flex: 1; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(to left, var(--gold) var(--p, 0%), rgba(255, 255, 255, .18) var(--p, 0%)); }
+.ap-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--gold); }
+.ap-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--gold); }
+.ap-range:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.ap-controls { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.ap-controls button, .ap-controls a { background: none; border: 0; color: #fff; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.ap-skip { width: 48px; height: 48px; }
+.ap-skip svg { width: 34px; height: 34px; }
+.ap-skip:hover, .ap-dl:hover, .ap-speed:hover { color: var(--gold) !important; }
+.ap-play { width: 68px; height: 68px; background: var(--gold) !important; color: var(--navy-900, #14223a) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transition: transform .15s; }
+.ap-play:hover { transform: scale(1.05); }
+.ap-play svg { width: 30px; height: 30px; }
+.ap-play svg:first-child { transform: translateX(2px); }
+.ap-play .i-pause, .ap.playing .ap-play svg:first-child { display: none; }
+.ap.playing .ap-play .i-pause { display: block; }
+.ap-speed { min-width: 54px; height: 34px; border: 1.5px solid rgba(255, 255, 255, .35) !important; border-radius: 999px !important; font-weight: 700; font-size: .95rem; font-family: inherit; }
+.ap-dl { width: 54px; height: 34px; color: rgba(255, 255, 255, .75) !important; }
+.ap-dl svg { width: 22px; height: 22px; }
+@media (max-width: 520px) {
+  .ap-panel { padding: 12px 14px 16px; }
+  .ap-controls { gap: 12px; }
+  .ap-play { width: 60px; height: 60px; }
+}
 .lesson-card .thumb .dur svg { width: 12px; height: 12px; vertical-align: -1px; margin-inline-end: 4px; }
 .topic-card .count svg { width: 14px; height: 14px; vertical-align: -2px; margin-inline-end: 5px; }
 .resume-note { display: none; margin-top: 18px; background: var(--accent-soft); border: 1px solid var(--line); color: var(--text); padding: 12px 18px; border-radius: 12px; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }

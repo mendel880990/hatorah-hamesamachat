@@ -39,6 +39,9 @@ const ICON = {
   sun: '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  pause: '<svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  back15: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><text x="12.2" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="Assistant, sans-serif">15</text></svg>',
+  fwd15: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/><text x="11.8" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="Assistant, sans-serif">15</text></svg>',
   headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
 };
@@ -81,7 +84,8 @@ for (const src of DRIVE_SOURCES) {
   if (!files.length) continue;
   const items = files.map((f) => {
     const title = f.name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/\s+/g, ' ').trim();
-    return { id: `a-${f.id}`, audio: f.id, title, description: '', publishedAt: f.addedAt, duration: f.duration || 0,
+    const local = existsSync(path.join(root, 'media', 'audio', `${f.id}.m4a`)); // compressed copy served by the site
+    return { id: `a-${f.id}`, audio: f.id, local, title, description: '', publishedAt: f.addedAt, duration: f.duration || 0,
       thumb: BASE_PATH + 'assets/' + src.image, ogImage: SITE.url + 'assets/' + src.image, embeddable: true };
   }).sort((a, b) => { const x = audioOrder(a.title), y = audioOrder(b.title); return x[0] - y[0] || x[1] - y[1] || a.title.localeCompare(b.title, 'he'); });
   for (const v of items) data.videos[v.id] = v;
@@ -230,6 +234,7 @@ const out = (rel, html) => { const f = path.join(dist, rel); mkdirSync(path.dirn
 /* ---------- build ---------- */
 rmSync(dist, { recursive: true, force: true });
 cpSync(path.join(root, 'src', 'assets'), path.join(dist, 'assets'), { recursive: true });
+if (existsSync(path.join(root, 'media', 'audio'))) cpSync(path.join(root, 'media', 'audio'), path.join(dist, 'audio'), { recursive: true });
 
 // Home
 const latest = videos.find((v) => !v.audio); // the hero plays a YouTube video
@@ -360,7 +365,26 @@ for (const v of videos) {
     <nav class="crumbs" aria-label="מיקום באתר" style="color:var(--muted);margin-bottom:18px"><a href="${r}">ראשי</a><span aria-hidden="true">›</span>${main ? `<a href="${r}topic/${main.slug}/">${esc(main.title)}</a>` : `<a href="${r}search/">שיעורים</a>`}</nav>
     <div class="lesson-layout">
       <article>
-        ${v.audio
+        ${v.audio && v.local
+          ? `<div class="player player-audio ap" id="player" data-vid="${v.id}" data-d="${v.duration}" data-audio="1" data-title="${esc(v.title)}" data-art="${esc(v.ogImage)}" data-series="${esc(main?.title || '')}">
+          <div class="pa-art" style="background-image:url('${esc(v.thumb)}')"><span class="pa-kicker">${ICON.headphones}שיעור שמע</span></div>
+          <audio preload="metadata" src="${r}audio/${esc(v.audio)}.m4a"></audio>
+          <div class="ap-panel">
+            <div class="ap-seek">
+              <span class="ap-cur" dir="ltr">0:00</span>
+              <input class="ap-range" type="range" min="0" max="${v.duration || 0}" step="1" value="0" aria-label="מיקום בשיעור">
+              <span class="ap-dur" dir="ltr">${v.duration ? fmtDur(v.duration) : '--:--'}</span>
+            </div>
+            <div class="ap-controls">
+              <button class="ap-speed" type="button" dir="ltr" aria-label="מהירות השמעה" title="מהירות השמעה">1×</button>
+              <button class="ap-skip ap-back" type="button" aria-label="15 שניות אחורה">${ICON.back15}</button>
+              <button class="ap-play" type="button" aria-label="השמעה">${ICON.play}${ICON.pause}</button>
+              <button class="ap-skip ap-fwd" type="button" aria-label="15 שניות קדימה">${ICON.fwd15}</button>
+              <a class="ap-dl" href="${r}audio/${esc(v.audio)}.m4a" download="${esc(v.title)}.m4a" aria-label="הורדת ההקלטה" title="הורדת ההקלטה">${ICON.download}</a>
+            </div>
+          </div>
+        </div>`
+          : v.audio
           ? `<div class="player player-audio" id="player" data-vid="${v.id}" data-d="${v.duration}" data-audio="1">
           <div class="pa-art" style="background-image:url('${esc(v.thumb)}')"></div>
           <div class="pa-box">

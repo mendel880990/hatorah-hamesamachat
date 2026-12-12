@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # to save compressed recordings (media/audio) back to the repository
   pages: write
   id-token: write
 
@@ -30,18 +30,23 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node scripts/fetch-youtube.mjs
-      # Remembers the Drive list between runs (when each recording first appeared, its length).
-      - name: Restore Drive list
-        uses: actions/cache@v4
-        with:
-          path: data/drive.json
-          key: drive-${{ github.run_id }}
-          restore-keys: drive-
+      - name: Install ffmpeg (compresses new recordings)
+        continue-on-error: true
+        run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Fetch audio lessons from Google Drive
         continue-on-error: true
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node scripts/fetch-drive.mjs
+      # Keeps the compressed recordings and the Drive list in the repository, so each is processed once.
+      - name: Save new recordings
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p media/audio
+          git add -A data/drive.json media/audio
+          git diff --cached --quiet || (git commit -q -m "Audio: sync recordings from Google Drive" && git push -q)
       - name: Build site
         run: node scripts/build.mjs
       - uses: actions/upload-pages-artifact@v3

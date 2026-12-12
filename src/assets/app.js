@@ -248,7 +248,7 @@
   if (playerEl) {
     const vid = playerEl.dataset.vid;
     const dur = Number(playerEl.dataset.d) || 0;
-    const audio = !!playerEl.dataset.audio; // Google Drive recording: no YouTube player, only manual marking
+    const audio = !!playerEl.dataset.audio; // audio lesson: our own player below (or the Drive player while it is being prepared)
     const doneBtn = $('.mark-done');
     const note = $('.resume-note');
     let player;
@@ -319,6 +319,63 @@
       player.seekTo(Number(ts.dataset.t), true); player.playVideo();
       playerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+    }
+
+    /* our own audio player (recordings stored on the site) */
+    const au = $('audio', playerEl);
+    if (au) {
+      const range = $('.ap-range', playerEl), cur = $('.ap-cur', playerEl), total = $('.ap-dur', playerEl);
+      const playBtn = $('.ap-play', playerEl), speedBtn = $('.ap-speed', playerEl);
+      const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75];
+      let speed = 1;
+      try { speed = Number(localStorage.getItem('tm-speed')) || 1; } catch {}
+      if (!SPEEDS.includes(speed)) speed = 1;
+      const fmtSpeed = (s) => String(s).replace(/^0\./, '.') + '×';
+      const setSpeed = (s) => { speed = s; au.playbackRate = s; speedBtn.textContent = fmtSpeed(s); try { localStorage.setItem('tm-speed', s); } catch {} };
+      setSpeed(speed);
+      const dur = () => (isFinite(au.duration) && au.duration) || Number(playerEl.dataset.d) || 0;
+      const paint = () => {
+        const d = dur(); if (d && range.max != Math.floor(d)) range.max = Math.floor(d);
+        if (!range.matches(':active')) range.value = Math.floor(au.currentTime);
+        cur.textContent = fmtDur(au.currentTime);
+        total.textContent = d ? fmtDur(d) : '--:--';
+        range.style.setProperty('--p', (d ? (au.currentTime / d) * 100 : 0) + '%');
+      };
+      const toggle = () => (au.paused ? au.play() : au.pause());
+      playBtn.addEventListener('click', toggle);
+      $('.ap-back', playerEl).addEventListener('click', () => { au.currentTime = Math.max(0, au.currentTime - 15); paint(); });
+      $('.ap-fwd', playerEl).addEventListener('click', () => { au.currentTime = Math.min(dur(), au.currentTime + 15); paint(); });
+      speedBtn.addEventListener('click', () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]));
+      range.addEventListener('input', () => { au.currentTime = Number(range.value); paint(); });
+      au.addEventListener('loadedmetadata', () => { au.playbackRate = speed; paint(); });
+      au.addEventListener('timeupdate', paint);
+      au.addEventListener('play', () => { playerEl.classList.add('playing'); playBtn.setAttribute('aria-label', 'השהיה'); note?.classList.remove('show'); });
+      au.addEventListener('pause', () => {
+        playerEl.classList.remove('playing'); playBtn.setAttribute('aria-label', 'השמעה');
+        if (au.currentTime > 5 && !au.ended) record(au.currentTime, dur(), isDone(vid));
+      });
+      au.addEventListener('ended', () => { record(dur(), dur(), true); setDoneUI(); });
+      setInterval(() => {
+        if (au.paused) return;
+        const t = au.currentTime, d = dur();
+        const finished = d && t / d > 0.9;
+        record(t, d, finished || isDone(vid));
+        if (finished) setDoneUI();
+      }, 5000);
+      if (resumeAt && note) { $('.resume-time', note).textContent = fmtDur(resumeAt); note.classList.add('show'); }
+      $('.resume-go', note || document)?.addEventListener('click', () => { au.currentTime = resumeAt; au.play(); note.classList.remove('show'); });
+      $('.resume-x', note || document)?.addEventListener('click', () => note.classList.remove('show'));
+      // Lock screen / headphone controls
+      if ('mediaSession' in navigator) {
+        const ds = playerEl.dataset;
+        navigator.mediaSession.metadata = new MediaMetadata({ title: ds.title, artist: 'הרב גל מיכאלי', album: ds.series || '', artwork: ds.art ? [{ src: ds.art, sizes: '1280x720', type: 'image/jpeg' }] : [] });
+        const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+        on('play', () => au.play()); on('pause', () => au.pause());
+        on('seekbackward', () => { au.currentTime = Math.max(0, au.currentTime - 15); });
+        on('seekforward', () => { au.currentTime = Math.min(dur(), au.currentTime + 15); });
+        on('seekto', (e) => { au.currentTime = e.seekTime; });
+      }
+      paint();
     }
 
     setDoneUI();

@@ -2,13 +2,39 @@
 // Lists each folder with the Google Drive API (YOUTUBE_API_KEY, if its project has the Drive API on);
 // otherwise reads the folder's public page. Also reads each new recording's length from the file.
 // If Drive cannot be reached, the last data/drive.json is kept so the site still builds.
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+// When ffmpeg is installed (it is in the daily GitHub job), each new recording is downloaded and
+// compressed for speech into media/audio/<id>.m4a, which the site serves with its own player.
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { DRIVE_SOURCES } from '../src/config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataFile = path.join(root, 'data', 'drive.json');
+const mediaDir = path.join(root, 'media', 'audio');
+const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+
+// Download the original from Drive and compress it: mono AAC 48 kb/s, ready to stream (about 21 MB an hour).
+async function compress(id, name) {
+  const out = path.join(mediaDir, `${id}.m4a`);
+  if (existsSync(out)) return true;
+  if (!hasFfmpeg) return false;
+  const res = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
+  const type = res.headers.get('content-type') || '';
+  if (!res.ok || type.startsWith('text/html')) throw new Error(`download ${res.status} ${type}`);
+  const src = path.join(tmpdir(), `drive-${id}`);
+  writeFileSync(src, Buffer.from(await res.arrayBuffer()));
+  mkdirSync(mediaDir, { recursive: true });
+  const tmpOut = out + '.part.m4a';
+  try {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vn', '-ac', '1', '-c:a', 'aac', '-b:a', '48k', '-movflags', '+faststart', tmpOut]);
+    writeFileSync(out, readFileSync(tmpOut));
+  } finally { rmSync(src, { force: true }); rmSync(tmpOut, { force: true }); }
+  console.log(`כווץ: ${name} (${(statSync(out).size / 1048576).toFixed(1)} MB)`);
+  return true;
+}
 const envFile = path.join(root, '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 const KEY = (process.env.YOUTUBE_API_KEY || '').trim();
@@ -98,11 +124,17 @@ try {
       const prev = known.get(f.id) || {};
       let duration = prev.duration || 0;
       if (!duration) { try { duration = await m4aSeconds(f.id); } catch (e) { console.warn(`לא נקרא אורך ההקלטה ${f.name}: ${e.message}`); } }
-      list.push({ id: f.id, name: f.name, duration, addedAt: prev.addedAt || f.createdTime || now });
+      let local = false;
+      try { local = await compress(f.id, f.name); } catch (e) { console.warn(`לא כווצה ההקלטה ${f.name}: ${e.message}`); }
+      list.push({ id: f.id, name: f.name, duration, addedAt: prev.addedAt || f.createdTime || now, ...(local ? { local: true } : {}) });
     }
     console.log(`${src.folderId}: ${list.length} הקלטות (${how})`);
     sources.push({ folderId: src.folderId, files: list });
   }
+  if (!hasFfmpeg) console.log('ffmpeg לא מותקן: הקלטות חדשות יושמעו בינתיים מהנגן של הדרייב.');
+  // Recordings removed from Drive are removed from the site too.
+  const keep = new Set(sources.flatMap((s) => s.files.map((f) => `${f.id}.m4a`)));
+  if (existsSync(mediaDir)) for (const f of readdirSync(mediaDir)) if (!keep.has(f)) { rmSync(path.join(mediaDir, f)); console.log(`הוסר: ${f}`); }
   mkdirSync(path.dirname(dataFile), { recursive: true });
   writeFileSync(dataFile, JSON.stringify({ fetchedAt: now, sources }, null, 1));
   console.log(`נמשכו ${sources.reduce((n, s) => n + s.files.length, 0)} הקלטות מהדרייב.`);

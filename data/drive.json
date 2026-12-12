@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-12T19:49:44.420Z",
+ "fetchedAt": "2026-12-12T20:05:43.082Z",
  "sources": [
   {
    "folderId": "1-1ztjM4rJA7srnMwEnGu6BKM12M8YRzM",
@@ -8,7 +8,8 @@
      "id": "1QvMe3-UhGNc2WzFj4Qe61m4vjtllC6xL",
      "name": "איסור והיתר סימן צה נ\"ט בר נ\"ט.m4a",
      "duration": 2481,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     }
    ]
   },
@@ -19,73 +20,85 @@
      "id": "1UlTE6R1WdT4ZH4AUju_nVe1WOeH8vnwh",
      "name": "סימן קפה, קפו - טהרה בדיבור, בדיקות לאחר הנישואין .m4a",
      "duration": 2443,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1TLXsq1cXLVauh1LXCVz_lAB72fmTatr1",
      "name": "סימן קפז ה-ז - תליית דם בפצע.m4a",
      "duration": 1663,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1DDDYiQaNN2k8Vf5uWm41PDxtHZcOc0M_",
      "name": "סימן קפח קפט ח\"א - צבעים ווסתות.m4a",
      "duration": 2449,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1oM5b8vzIaQYmkk8ztzh674ONXTI8XdbU",
      "name": "סימן קפט יג, טו - וסתות (קצר עוקר ארוך ועוד).m4a",
      "duration": 2081,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "19hn0xy9Q3MmVLX2YpPriuSFw1Jyeg-c-",
      "name": "סימן קצ - קינוח ועוד הלכות.m4a",
      "duration": 3004,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1yF6FnjW_LeC5LFCK1DXX1d26_PiowMKy",
      "name": "סימן קצ - קצב - כתמים, דם במי רגלים, דם חימוד.m4a",
      "duration": 3328,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1KPvpo9juHsMsvRLNhyo-oEQRARjzRmaE",
      "name": "סימן קצ א-י - כתמים: גודל, מקבל טומאה, צבע.m4a",
      "duration": 3479,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1Z0tXJrwjcj9F1ykkwYCACb5IuZpLljMK",
      "name": "סימן קצג וחלק קצד - דם בתולים ויולדת.m4a",
      "duration": 3094,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1In60Vg0oZ284rzdy9qVtIPwP_MNsW557",
      "name": "סימן קצה הרחקות חלק א.m4a",
      "duration": 2815,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1KZH7ytPRqKjJrgUokGdGw40QvcCQDyPC",
      "name": "סימן קצו הפסק וז\"נ.m4a",
      "duration": 3111,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1RlRirSMjH4o2HYWXph6sljXJRdhmzRSb",
      "name": "סימן קצז - זמן הטבילה.m4a",
      "duration": 1821,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     },
     {
      "id": "1jiEOpW21GQmz7QDd6O5wdr94LbwqkUJ8",
      "name": "סימן קצח - דיני חציצה ח\"א.m4a",
      "duration": 1570,
-     "addedAt": "2026-12-12T19:49:44.420Z"
+     "addedAt": "2026-12-12T19:49:44.420Z",
+     "local": true
     }
    ]
   }

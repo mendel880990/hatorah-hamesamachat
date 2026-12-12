@@ -155,7 +155,7 @@ ${body(r)}
         </ul>
       </div>
     </div>
-    <div class="copy">© ${new Date().getFullYear()} ${esc(SITE.name)} · ${esc(SITE.rabbi)}${SITE.credit ? `<small class="credit">${esc(SITE.credit)}</small>` : ''}</div>
+    <div class="copy">© ${new Date().getFullYear()} ${esc(SITE.name)} · ${esc(SITE.rabbi)}${SITE.credit ? `<small class="credit">${esc(SITE.credit)}${SITE.creditEmail ? `<span class="credit-sep"> · </span><span class="credit-contact">${esc(SITE.creditEmailLabel || '')} <a href="mailto:${esc(SITE.creditEmail)}" dir="ltr">${esc(SITE.creditEmail)}</a></span>` : ''}</small>` : ''}</div>
   </div>
 </footer>
 <script src="${r}assets/app.js" defer></script>

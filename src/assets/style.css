@@ -507,6 +507,11 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .site-footer a:hover { color: var(--gold); }
 .site-footer .copy { margin-top: 32px; padding-top: 22px; font-size: .85rem; text-align: center; position: relative; }
 .site-footer .credit { display: block; margin-top: 6px; font-size: .75rem; opacity: .6; }
+.site-footer .credit a { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 520px) {
+  .site-footer .credit-sep { display: none; }
+  .site-footer .credit-contact { display: block; margin-top: 2px; }
+}
 
 /* ============ responsive ============ */
 @media (max-width: 1080px) {

@@ -79,6 +79,9 @@ export const SITE = {
   // Shown under the home page text ('' hides it).
   schedule: 'השיעורים נמסרים בכל יום בכולל "אור יעקב" ברחובות בשעה 9:00.',
   credit: 'הקמת האתר: מנחם כהן',
+  // Contact shown next to the credit, for anyone who wants a similar site ('' hides it).
+  creditEmail: 'mendel880990@gmail.com',
+  creditEmailLabel: 'לבניית אתר דומה:',
   // Show the About page (set to false to hide it).
   showAbout: true,
   heroTitle: 'שיעורי חסידות והלכה',

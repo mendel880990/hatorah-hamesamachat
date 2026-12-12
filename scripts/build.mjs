@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT, DOWNLOADS } from '../src/config.mjs';
+import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT, DOWNLOADS, DRIVE_SOURCES } from '../src/config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -39,6 +39,7 @@ const ICON = {
   sun: '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
 };
 
@@ -63,6 +64,39 @@ topics.sort((a, b) => {
   const ia = TOPIC_ORDER.indexOf(a.slug), ib = TOPIC_ORDER.indexOf(b.slug);
   return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
 });
+
+/* ---------- audio lessons from Google Drive (data/drive.json, see scripts/fetch-drive.mjs) ---------- */
+const BASE_PATH = new URL(SITE.url).pathname; // e.g. /hatorah-hamesamachat/
+const driveFile = path.join(root, 'data', 'drive.json');
+const drive = existsSync(driveFile) ? JSON.parse(readFileSync(driveFile, 'utf8')) : { sources: [] };
+// Hebrew number of a siman ("קצ" → 190), to keep recordings in the order of the Shulchan Aruch.
+const HEB = { א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10, כ: 20, ך: 20, ל: 30, מ: 40, ם: 40, נ: 50, ן: 50, ס: 60, ע: 70, פ: 80, ף: 80, צ: 90, ץ: 90, ק: 100, ר: 200, ש: 300, ת: 400 };
+const hebNum = (w = '') => [...w].reduce((n, c) => n + (HEB[c] || 0), 0);
+const audioOrder = (title) => {
+  const m = title.match(/סימן\s+([א-ת"׳״']+)(?:\s+([א-ת]+)(?:-[א-ת]+)?(?=[\s,]|$))?/);
+  return m ? [hebNum(m[1]), m[2] ? hebNum(m[2]) : 1e6] : [1e9, 1e6];
+};
+for (const src of DRIVE_SOURCES) {
+  const files = drive.sources.find((s) => s.folderId === src.folderId)?.files || [];
+  if (!files.length) continue;
+  const items = files.map((f) => {
+    const title = f.name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/\s+/g, ' ').trim();
+    return { id: `a-${f.id}`, audio: f.id, title, description: '', publishedAt: f.addedAt, duration: f.duration || 0,
+      thumb: BASE_PATH + 'assets/' + src.image, ogImage: SITE.url + 'assets/' + src.image, embeddable: true };
+  }).sort((a, b) => { const x = audioOrder(a.title), y = audioOrder(b.title); return x[0] - y[0] || x[1] - y[1] || a.title.localeCompare(b.title, 'he'); });
+  for (const v of items) data.videos[v.id] = v;
+  const ids = items.map((v) => v.id);
+  if (typeof src.topic === 'string') {
+    const t = topics.find((x) => x.slug === src.topic);
+    if (t) t.ids.push(...ids);
+  } else {
+    const t = { slug: src.topic.slug, title: src.topic.title, description: src.topic.description || '', ids, thumb: items[0].thumb, audio: true };
+    // Place a new topic right after the topic it continues (if named), otherwise at the end.
+    const after = topics.findIndex((x) => x.slug === src.topic.after);
+    after >= 0 ? topics.splice(after + 1, 0, t) : topics.push(t);
+  }
+}
+
 const inAny = new Set(topics.flatMap((t) => t.ids));
 const loose = Object.values(data.videos).filter((v) => !inAny.has(v.id)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 if (loose.length) topics.push({ ...MORE_TOPIC, ids: loose.map((v) => v.id), thumb: loose[0].thumb });
@@ -74,7 +108,6 @@ const totalSeconds = videos.reduce((s, v) => s + v.duration, 0);
 const thumbOf = (id) => data.videos[id]?.thumb || '';
 
 /* ---------- layout ---------- */
-const BASE_PATH = new URL(SITE.url).pathname; // e.g. /hatorah-hamesamachat/
 
 function layout({ depth, title, description, image, canonical, active, body, absolute }) {
   const r = absolute ? BASE_PATH : depth ? '../'.repeat(depth) : './';
@@ -168,14 +201,14 @@ function lessonCard(r, v, { num, topic } = {}) {
   return `<a class="lesson-card" href="${r}lesson/${v.id}/" data-vid="${v.id}" data-search="${esc(v.title + ' ' + clip(v.description, 400))}">
     <div class="thumb" style="background-image:url('${esc(v.thumb)}')">
       ${num ? `<span class="num">${num}</span>` : ''}
-      <span class="seen">${ICON.check}נצפה</span>
-      <span class="dur">${fmtDur(v.duration)}</span>
+      <span class="seen">${ICON.check}${v.audio ? 'הושלם' : 'נצפה'}</span>
+      ${v.duration ? `<span class="dur">${v.audio ? ICON.headphones : ''}${fmtDur(v.duration)}</span>` : ''}
     </div>
     <div class="bar"><i></i></div>
     <div class="body">
       ${t && !num ? `<span class="topic-tag">${esc(t.title)}</span>` : ''}
       <h3>${esc(v.title)}</h3>
-      <div class="foot"><span class="date">${fmtDate(v.publishedAt)}</span><span class="watch">לצפייה ${ICON.play}</span></div>
+      <div class="foot"><span class="date">${v.audio ? 'שיעור שמע' : fmtDate(v.publishedAt)}</span><span class="watch">${v.audio ? 'להאזנה' : 'לצפייה'} ${ICON.play}</span></div>
     </div>
   </a>`;
 }
@@ -184,7 +217,7 @@ function topicCard(r, t) {
   return `<a class="topic-card" href="${r}topic/${t.slug}/" data-vids="${t.ids.join(',')}">
     <div class="img" style="background-image:url('${esc(thumbOf(t.ids[0]) || t.thumb)}')"></div>
     <div class="overlay">
-      <span class="count">${t.ids.length} שיעורים</span>
+      <span class="count">${t.audio ? ICON.headphones : ''}${t.ids.length} ${t.audio ? 'שיעורי שמע' : 'שיעורים'}</span>
       <h3>${esc(t.title)}</h3>
       <span class="go">לסדרה ${ICON.arrowL}</span>
       <div class="progress"><i></i></div>
@@ -199,7 +232,10 @@ rmSync(dist, { recursive: true, force: true });
 cpSync(path.join(root, 'src', 'assets'), path.join(dist, 'assets'), { recursive: true });
 
 // Home
-const latest = videos[0];
+const latest = videos.find((v) => !v.audio); // the hero plays a YouTube video
+// "New lessons": newest first, with at most 2 audio recordings so a batch of uploads does not crowd out the videos.
+let audioShown = 0;
+const newest = videos.filter((v) => !v.audio || audioShown++ < 2).slice(0, 8);
 out('index.html', layout({
   depth: 0, active: 'home',
   body: (r) => `
@@ -253,7 +289,7 @@ out('index.html', layout({
 <section class="section">
   <div class="wrap">
     <div class="section-head"><h2>שיעורים חדשים</h2><p>השיעורים האחרונים שעלו</p></div>
-    <div class="lesson-grid">${videos.slice(0, 8).map((v) => lessonCard(r, v)).join('')}</div>
+    <div class="lesson-grid">${newest.map((v) => lessonCard(r, v)).join('')}</div>
     <div class="section-more"><a class="btn btn-navy" href="${r}search/">לכל השיעורים ${ICON.arrowL}</a></div>
   </div>
 </section>
@@ -315,25 +351,35 @@ for (const v of videos) {
   const next = main && idx >= 0 && idx < main.ids.length - 1 ? data.videos[main.ids[idx + 1]] : null;
   const shareText = `${v.title} – ${SITE.name}\n${SITE.url}lesson/${v.id}/`;
   out(`lesson/${v.id}/index.html`, layout({
-    depth: 2, title: v.title, description: firstPara(v.description) || `${v.title} – ${SITE.tagline}`,
-    image: v.thumb, canonical: `lesson/${v.id}/`,
+    depth: 2, title: v.title,
+    description: firstPara(v.description) || (v.audio ? `שיעור שמע${main ? ` מתוך ${main.title}` : ''} – ${SITE.rabbi}` : `${v.title} – ${SITE.tagline}`),
+    image: v.ogImage || v.thumb, canonical: `lesson/${v.id}/`,
     body: (r) => `
 <section class="section" style="padding-top:36px">
   <div class="wrap">
     <nav class="crumbs" aria-label="מיקום באתר" style="color:var(--muted);margin-bottom:18px"><a href="${r}">ראשי</a><span aria-hidden="true">›</span>${main ? `<a href="${r}topic/${main.slug}/">${esc(main.title)}</a>` : `<a href="${r}search/">שיעורים</a>`}</nav>
     <div class="lesson-layout">
       <article>
-        <div class="player" id="player" data-vid="${v.id}" data-d="${v.duration}"><div id="player-frame"></div></div>
+        ${v.audio
+          ? `<div class="player player-audio" id="player" data-vid="${v.id}" data-d="${v.duration}" data-audio="1">
+          <div class="pa-art" style="background-image:url('${esc(v.thumb)}')"></div>
+          <div class="pa-box">
+            <span class="pa-kicker">${ICON.headphones}שיעור שמע${v.duration ? ` · ${fmtLong(v.duration)}` : ''}</span>
+            <iframe src="https://drive.google.com/file/d/${esc(v.audio)}/preview" title="השמעת השיעור: ${esc(v.title)}" allow="autoplay" loading="lazy"></iframe>
+            <a class="pa-open" href="https://drive.google.com/file/d/${esc(v.audio)}/view" target="_blank" rel="noopener">הנגן לא נטען? לפתיחה ב-Google Drive</a>
+          </div>
+        </div>`
+          : `<div class="player" id="player" data-vid="${v.id}" data-d="${v.duration}"><div id="player-frame"></div></div>`}
         <div class="resume-note" role="status"><span>עצרת באמצע השיעור, בדקה <b class="resume-time"></b>.</span><span><button class="resume-go" type="button">להמשיך מאותה נקודה</button> · <button class="resume-x" type="button">מההתחלה</button></span></div>
         <h1 class="lesson-title">${esc(v.title)}</h1>
         <div class="lesson-facts">
-          <span>${ICON.cal}${fmtDate(v.publishedAt)}</span>
-          <span>${ICON.clock}${fmtLong(v.duration)}</span>
+          ${v.audio ? `<span>${ICON.headphones}שיעור שמע</span>` : `<span>${ICON.cal}${fmtDate(v.publishedAt)}</span>`}
+          ${v.duration ? `<span>${ICON.clock}${fmtLong(v.duration)}</span>` : ''}
           ${main && idx >= 0 && main.slug !== MORE_TOPIC.slug ? `<span>${ICON.list}שיעור ${idx + 1} מתוך ${main.ids.length}</span>` : ''}
           ${vt.map((t) => `<a class="chip" href="${r}topic/${t.slug}/">${esc(t.title)}</a>`).join('')}
         </div>
         <div class="lesson-actions">
-          <button class="mark-done" type="button" aria-pressed="false"><span class="md-box">${ICON.check}</span><span class="md-text"><b>סימון השיעור כנצפה</b><small></small></span></button>
+          <button class="mark-done" type="button" aria-pressed="false"><span class="md-box">${ICON.check}</span><span class="md-text"><b>${v.audio ? 'סימון השיעור כנשמע' : 'סימון השיעור כנצפה'}</b><small></small></span></button>
           <a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">${ICON.wa}שיתוף בוואטסאפ</a>
         </div>
         ${main && main.slug !== MORE_TOPIC.slug && (prev || next) ? `<nav class="prev-next" aria-label="ניווט בסדרה">
@@ -493,7 +539,7 @@ out('404.html', layout({
 // Search index for the browser (search page + "continue learning")
 out('assets/index.json', JSON.stringify({
   topics: topicTitles,
-  videos: videos.map((v) => ({ id: v.id, t: v.title, d: clip(v.description.replace(/\s+/g, ' '), 300), p: topicsOf(v.id).map((t) => t.slug), du: v.duration, dt: fmtDate(v.publishedAt), th: v.thumb.replace(/maxresdefault|sddefault/, 'hqdefault') })),
+  videos: videos.map((v) => ({ id: v.id, t: v.title, d: clip(v.description.replace(/\s+/g, ' '), 300), p: topicsOf(v.id).map((t) => t.slug), du: v.duration, dt: v.audio ? '' : fmtDate(v.publishedAt), th: v.thumb.replace(/maxresdefault|sddefault/, 'hqdefault'), ...(v.audio ? { a: 1 } : {}) })),
 }));
 
 // Sitemap

@@ -107,6 +107,28 @@ export const TOPIC_SLUGS = [
   ['תניא', 'tanya'],
 ];
 
+// Audio lessons from public Google Drive folders (synced daily by scripts/fetch-drive.mjs).
+// Each file's name (without the extension) is its title on the site.
+// topic: the address of an existing topic, or a new topic { slug, title, description }.
+// image: the picture shown for these recordings (a file in src/assets).
+export const DRIVE_SOURCES = [
+  {
+    folderId: '1-1ztjM4rJA7srnMwEnGu6BKM12M8YRzM',
+    topic: 'halacha',
+    image: 'audio/thumb-rabbi.jpg',
+  },
+  {
+    folderId: '1a9CIc9YhvRH_UOjTM0h6XHQAOS0Na0cV',
+    topic: {
+      slug: 'hilchot-nida',
+      title: 'שיעורים בהלכות נידה',
+      description: 'שיעורי שמע בהלכות נידה על סדר השולחן ערוך, יורה דעה.',
+      after: 'halacha', // show it right after the "הלכה" topic
+    },
+    image: 'audio/thumb-hilchot-nida.jpg',
+  },
+];
+
 // Our own description for a topic, in place of the one written on YouTube ('' shows none).
 export const TOPIC_DESCRIPTIONS = {
   tanya: 'ליקוטי אמרים – ספר התניא, פרק אחר פרק.',

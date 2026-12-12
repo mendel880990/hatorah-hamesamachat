@@ -114,6 +114,7 @@
   const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+    headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>',
   };
   let indexPromise;
   const getIndex = () => (indexPromise ||= fetch(ROOT + 'assets/index.json').then((r) => r.json()));
@@ -123,14 +124,14 @@
     return `<a class="lesson-card" href="${ROOT}lesson/${v.id}/" data-vid="${v.id}" data-d="${v.du}">
       <div class="thumb" style="background-image:url('${esc(v.th)}')">
         ${opts.num ? `<span class="num">${opts.num}</span>` : ''}
-        <span class="seen">${ICON.check}נצפה</span>
-        <span class="dur">${fmtDur(v.du)}</span>
+        <span class="seen">${ICON.check}${v.a ? 'הושלם' : 'נצפה'}</span>
+        ${v.du ? `<span class="dur">${v.a ? ICON.headphones : ''}${fmtDur(v.du)}</span>` : ''}
       </div>
       <div class="bar"><i></i></div>
       <div class="body">
         ${topic ? `<span class="topic-tag">${esc(topic)}</span>` : ''}
         <h3>${opts.hl ? opts.hl(v.t) : esc(v.t)}</h3>
-        <div class="foot"><span class="date">${esc(v.dt)}</span><span class="watch">לצפייה ${ICON.play}</span></div>
+        <div class="foot"><span class="date">${v.a ? 'שיעור שמע' : esc(v.dt)}</span><span class="watch">${v.a ? 'להאזנה' : 'לצפייה'} ${ICON.play}</span></div>
       </div>
     </a>`;
   }
@@ -247,6 +248,7 @@
   if (playerEl) {
     const vid = playerEl.dataset.vid;
     const dur = Number(playerEl.dataset.d) || 0;
+    const audio = !!playerEl.dataset.audio; // Google Drive recording: no YouTube player, only manual marking
     const doneBtn = $('.mark-done');
     const note = $('.resume-note');
     let player;
@@ -255,7 +257,9 @@
       const d = isDone(vid);
       doneBtn?.setAttribute('aria-pressed', d);
       if (doneBtn) {
-        $('b', doneBtn).textContent = d ? 'צפית בשיעור הזה' : 'סימון השיעור כנצפה';
+        $('b', doneBtn).textContent = audio
+          ? (d ? 'שמעת את השיעור הזה' : 'סימון השיעור כנשמע')
+          : (d ? 'צפית בשיעור הזה' : 'סימון השיעור כנצפה');
         $('small', doneBtn).textContent = d ? 'לחיצה נוספת תבטל את הסימון' : '';
       }
       decorate();
@@ -275,6 +279,7 @@
     const saved = entry(vid);
     const resumeAt = saved && !saved.done && saved.t > 30 ? saved.t : 0;
 
+    if (!audio) {
     window.onYouTubeIframeAPIReady = () => {
       player = new YT.Player('player-frame', {
         videoId: vid,
@@ -314,6 +319,7 @@
       player.seekTo(Number(ts.dataset.t), true); player.playVideo();
       playerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+    }
 
     setDoneUI();
   }

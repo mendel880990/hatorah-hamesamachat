@@ -1,4 +1,4 @@
-# Rebuilds the site from the YouTube channel and publishes it to GitHub Pages.
+# Rebuilds the site from the YouTube channel and the Google Drive folders, and publishes it to GitHub Pages.
 # Runs every day, on every push to main, and on demand (Actions tab → Run workflow).
 name: Update and publish site
 
@@ -30,6 +30,18 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node scripts/fetch-youtube.mjs
+      # Remembers the Drive list between runs (when each recording first appeared, its length).
+      - name: Restore Drive list
+        uses: actions/cache@v4
+        with:
+          path: data/drive.json
+          key: drive-${{ github.run_id }}
+          restore-keys: drive-
+      - name: Fetch audio lessons from Google Drive
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: node scripts/fetch-drive.mjs
       - name: Build site
         run: node scripts/build.mjs
       - uses: actions/upload-pages-artifact@v3

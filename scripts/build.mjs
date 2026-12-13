@@ -113,7 +113,14 @@ const thumbOf = (id) => data.videos[id]?.thumb || '';
 
 /* ---------- layout ---------- */
 
-function layout({ depth, title, description, image, canonical, active, body, absolute }) {
+/* Structured data for Google (schema.org JSON-LD): invisible on the page, read only by search engines. */
+const CHANNEL_URL = SITE.youtube.split('?')[0];
+const RABBI = { '@type': 'Person', name: SITE.rabbi, url: SITE.url + (SITE.showAbout ? 'about/' : ''), sameAs: [CHANNEL_URL] };
+const isoDur = (s) => `PT${Math.floor(s / 3600) ? Math.floor(s / 3600) + 'H' : ''}${Math.floor((s % 3600) / 60)}M${s % 60}S`;
+const crumbs = (...items) => ({ '@type': 'BreadcrumbList', itemListElement: [['ראשי', ''], ...items].map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.url + u })) });
+const ldScript = (ld) => (ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [].concat(ld) }).replace(/</g, '\\u003c')}</script>\n` : '');
+
+function layout({ depth, title, description, image, canonical, active, body, absolute, ld }) {
   const r = absolute ? BASE_PATH : depth ? '../'.repeat(depth) : './';
   const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} – ${SITE.tagline}`;
   const desc = description || `${SITE.tagline}. ${SITE.heroText}`;
@@ -139,7 +146,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : `<meta property
 <meta property="og:image:alt" content="${esc(SITE.name)} – ${esc(SITE.heroTitle)} ${esc(SITE.heroTitleAccent)}">`}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#faf6ee">
-<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+${ldScript(ld)}<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 // Reveal-on-scroll: hide blocks until they scroll into view (skipped for reduced motion; undone if the script never starts).
 try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}</script>
 <link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
@@ -245,6 +252,7 @@ let audioShown = 0;
 const newest = videos.filter((v) => !v.audio || audioShown++ < 2).slice(0, 8);
 out('index.html', layout({
   depth: 0, active: 'home',
+  ld: [{ '@type': 'WebSite', '@id': SITE.url + '#site', name: SITE.name, alternateName: SITE.tagline, url: SITE.url, inLanguage: 'he', description: SITE.heroText, publisher: RABBI }, RABBI],
   body: (r) => `
 <section class="hero">
   <div class="wrap">
@@ -316,6 +324,7 @@ for (const t of topics) {
   out(`topic/${t.slug}/index.html`, layout({
     depth: 2, title: t.title, description: t.description || `${list.length} שיעורים בנושא ${t.title} – ${SITE.tagline}`,
     canonical: `topic/${t.slug}/`, active: 'topics',
+    ld: crumbs(['נושאים', '#topics'], [t.title, `topic/${t.slug}/`]),
     body: (r) => `
 <section class="page-head">
   <div class="wrap">
@@ -357,10 +366,19 @@ for (const v of videos) {
   const prev = idx > 0 ? data.videos[main.ids[idx - 1]] : null;
   const next = main && idx >= 0 && idx < main.ids.length - 1 ? data.videos[main.ids[idx + 1]] : null;
   const shareText = `${v.title} – ${SITE.name}\n${SITE.url}lesson/${v.id}/`;
+  const lessonDesc = firstPara(v.description) || (v.audio ? `שיעור שמע${main ? ` מתוך ${main.title}` : ''} – ${SITE.rabbi}` : `${v.title} – ${SITE.tagline}`);
+  const lessonUrl = `${SITE.url}lesson/${v.id}/`;
+  const media = v.audio
+    ? { '@type': 'AudioObject', name: v.title, description: lessonDesc, url: lessonUrl, inLanguage: 'he', author: RABBI, uploadDate: v.publishedAt,
+        ...(v.local ? { contentUrl: `${SITE.url}audio/${v.audio}.m4a`, encodingFormat: 'audio/mp4' } : {}), ...(v.duration ? { duration: isoDur(v.duration) } : {}) }
+    : { '@type': 'VideoObject', name: v.title, description: clip((v.description || '').replace(/\s+/g, ' ').trim(), 1000) || lessonDesc, url: lessonUrl,
+        thumbnailUrl: [v.thumb], uploadDate: v.publishedAt, ...(v.duration ? { duration: isoDur(v.duration) } : {}),
+        embedUrl: `https://www.youtube.com/embed/${v.id}`, inLanguage: 'he', author: RABBI };
   out(`lesson/${v.id}/index.html`, layout({
     depth: 2, title: v.title,
-    description: firstPara(v.description) || (v.audio ? `שיעור שמע${main ? ` מתוך ${main.title}` : ''} – ${SITE.rabbi}` : `${v.title} – ${SITE.tagline}`),
+    description: lessonDesc,
     image: v.ogImage || v.thumb, canonical: `lesson/${v.id}/`,
+    ld: [media, crumbs(...(main ? [[main.title, `topic/${main.slug}/`]] : []), [v.title, `lesson/${v.id}/`])],
     body: (r) => `
 <section class="section" style="padding-top:36px">
   <div class="wrap">
@@ -454,6 +472,7 @@ const telHref =(p) => 'tel:' + p.replace(/\D/g, '');
 const waHref = (p) => 'https://wa.me/972' + p.replace(/\D/g, '').replace(/^0/, '');
 if (BOOKS.length) out('books/index.html', layout({
   depth: 1, title: 'ספרי הרב', canonical: 'books/', active: 'books',
+  ld: [crumbs(['ספרי הרב', 'books/']), ...BOOKS.map((b) => ({ '@type': 'Book', name: b.title, author: RABBI, inLanguage: 'he', image: SITE.url + 'assets/' + b.image, url: `${SITE.url}books/#${b.slug}` }))],
   description: `ספרים מאת ${SITE.rabbi}: ${BOOKS.map((b) => b.title).join(', ')}.`,
   image: SITE.url + 'assets/' + BOOKS[0].image,
   body: (r) => `
@@ -520,6 +539,7 @@ if (SITE.showAbout) out('about/index.html', layout({
   depth: 1, title: `אודות ${SITE.rabbi}`, canonical: 'about/', active: 'about',
   description: ABOUT.lead,
   image: ABOUT.photo ? SITE.url + 'assets/' + ABOUT.photo : undefined,
+  ld: [{ '@type': 'ProfilePage', url: SITE.url + 'about/', inLanguage: 'he', mainEntity: { ...RABBI, description: ABOUT.lead, ...(ABOUT.photo ? { image: SITE.url + 'assets/' + ABOUT.photo } : {}) } }, crumbs([`אודות ${SITE.rabbi}`, 'about/'])],
   body: (r) => `
 <section class="about-hero">
   <div class="wrap">
@@ -569,8 +589,13 @@ out('assets/index.json', JSON.stringify({
 }));
 
 // Sitemap
-const urls = ['', 'search/', ...(BOOKS.length ? ['books/'] : []),...(SITE.showAbout ? ['about/'] : []),...topics.map((t) => `topic/${t.slug}/`), ...videos.map((v) => `lesson/${v.id}/`)];
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>`);
+// lastmod = the date of the newest lesson a page shows, so Google re-crawls pages that gained lessons first.
+const day = (iso) => (iso || '').slice(0, 10);
+const newestDay = (list) => list.reduce((m, v) => (day(v?.publishedAt) > m ? day(v.publishedAt) : m), '');
+const siteDay = newestDay(videos);
+const urls = [['', siteDay], ['search/', siteDay], ...(BOOKS.length ? [['books/', '']] : []), ...(SITE.showAbout ? [['about/', '']] : []),
+  ...topics.map((t) => [`topic/${t.slug}/`, newestDay(t.ids.map((id) => data.videos[id]))]), ...videos.map((v) => [`lesson/${v.id}/`, day(v.publishedAt)])];
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${SITE.url}${u}</loc>${/^\d{4}-\d\d-\d\d$/.test(d) ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`);
 out('.nojekyll', '');
 // Google Search Console ownership check (must stay)
 out('google87d9bee9e1910b81.html', 'google-site-verification: google87d9bee9e1910b81.html');

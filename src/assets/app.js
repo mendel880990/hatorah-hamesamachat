@@ -392,36 +392,52 @@
   if (html.classList.contains('rv-on')) {
     window.__rv = true;
     const countUp = (b, wait) => {
-      const target = Number(b.textContent.replace(/\D/g, ''));
-      if (!target || b.dataset.counted) return;
-      b.dataset.counted = '1';
+      const target = Number(b.dataset.target ||= b.textContent.replace(/D/g, ''));
+      if (!target) return;
+      const run = ++b.dataset.run || (b.dataset.run = 1); // a newer count replaces an older one
+      b.dataset.run = run;
       b.textContent = '0';
-      setTimeout(() => requestAnimationFrame(run), wait);
-      let t0; const ms = 1400;
-      const run = (now) => { t0 = now; step(now); };
-      const step = (now) => {
-        const k = Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - k, 3);
-        b.textContent = Math.round(target * eased).toLocaleString('he-IL');
-        if (k < 1) requestAnimationFrame(step);
-      };
+      setTimeout(() => requestAnimationFrame((t0) => {
+        const step = (now) => {
+          if (Number(b.dataset.run) !== run) return;
+          const k = Math.min(1, (now - t0) / 1400), eased = 1 - Math.pow(1 - k, 3);
+          b.textContent = Math.round(target * eased).toLocaleString('he-IL');
+          if (k < 1) requestAnimationFrame(step);
+        };
+        step(t0);
+      }), wait);
     };
-    const io = new IntersectionObserver((entries) => {
+    // Shows a block as it scrolls into view...
+    const showIO = new IntersectionObserver((entries) => {
       let i = 0;
       for (const e of entries) {
-        if (!e.isIntersecting) continue;
         const el = e.target;
-        io.unobserve(el);
+        if (!e.isIntersecting || el.classList.contains('shown')) continue;
         const delay = Math.min(i++ * 80, 480); // blocks that appear together follow one another
+        clearTimeout(el._rvTimer);
+        el.classList.remove('rv-done');
         el.style.transitionDelay = delay + 'ms';
         el.classList.add('shown');
         $$('.hero-stats b', el).forEach((b) => countUp(b, delay + 200));
         // When done, hand the element back to its own hover transitions.
-        setTimeout(() => { el.classList.add('rv-done'); el.style.transitionDelay = ''; }, delay + 900);
+        el._rvTimer = setTimeout(() => { el.classList.add('rv-done'); el.style.transitionDelay = ''; }, delay + 900);
       }
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    // ...and hides it again once it is fully off screen, so it is revealed anew every time (up or down).
+    const hideIO = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const el = e.target;
+        if (e.isIntersecting || !el.classList.contains('shown')) continue;
+        clearTimeout(el._rvTimer);
+        el.classList.remove('rv-done', 'shown');
+        el.style.transitionDelay = '';
+        $$('.hero-stats b', el).forEach((b) => { b.dataset.run = Number(b.dataset.run || 0) + 1; b.textContent = Number(b.dataset.target || 0).toLocaleString('he-IL'); });
+      }
+    }, { threshold: 0 });
+    const io = { observe: (el) => { showIO.observe(el); hideIO.observe(el); } };
     const watch = (root) => {
       if (root.matches?.(RV)) io.observe(root);
-      root.querySelectorAll?.(RV).forEach((el) => { if (!el.classList.contains('shown')) io.observe(el); });
+      root.querySelectorAll?.(RV).forEach((el) => io.observe(el));
     };
     watch(document);
     // Cards added later (search results, "continue learning") reveal the same way.

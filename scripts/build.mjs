@@ -139,7 +139,9 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : `<meta property
 <meta property="og:image:alt" content="${esc(SITE.name)} – ${esc(SITE.heroTitle)} ${esc(SITE.heroTitleAccent)}">`}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#faf6ee">
-<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+// Reveal-on-scroll: hide blocks until they scroll into view (skipped for reduced motion; undone if the script never starts).
+try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}</script>
 <link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

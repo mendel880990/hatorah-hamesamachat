@@ -382,4 +382,50 @@
   }
 
   decorate();
+
+  /* ---------- reveal on scroll + counting numbers ---------- */
+  // Keep this list in step with the .rv-on rule in style.css.
+  const RV = '.section-head, .section-more, .topic-card, .lesson-card, .subscribe, .hero-text > *, .hero-latest, .page-head .wrap > *, '
+    + '.book-item, .dl-card, .about-hero-card, .about-prose > section, .about-closing, .about-cta, .about-books, '
+    + '.lesson-title, .lesson-facts, .lesson-actions, .prev-next, .description, .series';
+  const html = document.documentElement;
+  if (html.classList.contains('rv-on')) {
+    window.__rv = true;
+    const countUp = (b, wait) => {
+      const target = Number(b.textContent.replace(/\D/g, ''));
+      if (!target || b.dataset.counted) return;
+      b.dataset.counted = '1';
+      b.textContent = '0';
+      setTimeout(() => requestAnimationFrame(run), wait);
+      let t0; const ms = 1400;
+      const run = (now) => { t0 = now; step(now); };
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - k, 3);
+        b.textContent = Math.round(target * eased).toLocaleString('he-IL');
+        if (k < 1) requestAnimationFrame(step);
+      };
+    };
+    const io = new IntersectionObserver((entries) => {
+      let i = 0;
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const el = e.target;
+        io.unobserve(el);
+        const delay = Math.min(i++ * 80, 480); // blocks that appear together follow one another
+        el.style.transitionDelay = delay + 'ms';
+        el.classList.add('shown');
+        $$('.hero-stats b', el).forEach((b) => countUp(b, delay + 200));
+        // When done, hand the element back to its own hover transitions.
+        setTimeout(() => { el.classList.add('rv-done'); el.style.transitionDelay = ''; }, delay + 900);
+      }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    const watch = (root) => {
+      if (root.matches?.(RV)) io.observe(root);
+      root.querySelectorAll?.(RV).forEach((el) => { if (!el.classList.contains('shown')) io.observe(el); });
+    };
+    watch(document);
+    // Cards added later (search results, "continue learning") reveal the same way.
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n))))
+      .observe(document.body, { childList: true, subtree: true });
+  }
 })();

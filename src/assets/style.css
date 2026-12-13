@@ -645,3 +645,15 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ============ reveal on scroll (see app.js; same list of blocks) ============ */
+.rv-on :is(.section-head, .section-more, .topic-card, .lesson-card, .subscribe, .hero-text > *, .hero-latest, .page-head .wrap > *,
+  .book-item, .dl-card, .about-hero-card, .about-prose > section, .about-closing, .about-cta, .about-books,
+  .lesson-title, .lesson-facts, .lesson-actions, .prev-next, .description, .series):not(.rv-done) {
+  transition: opacity .75s cubic-bezier(.22, .61, .36, 1), transform .75s cubic-bezier(.22, .61, .36, 1), filter .75s cubic-bezier(.22, .61, .36, 1) !important;
+}
+.rv-on :is(.section-head, .section-more, .topic-card, .lesson-card, .subscribe, .hero-text > *, .hero-latest, .page-head .wrap > *,
+  .book-item, .dl-card, .about-hero-card, .about-prose > section, .about-closing, .about-cta, .about-books,
+  .lesson-title, .lesson-facts, .lesson-actions, .prev-next, .description, .series):not(.shown) {
+  opacity: 0; transform: translateY(18px); filter: blur(6px);
+}

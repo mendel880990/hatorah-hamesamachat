@@ -82,6 +82,9 @@ export const SITE = {
   // Contact shown next to the credit, for anyone who wants a similar site ('' hides it).
   creditEmail: 'mendel880990@gmail.com',
   creditEmailLabel: '',
+  // Draft that opens in the visitor's mail app when they click the address.
+  creditEmailSubject: 'אתר דומה',
+  creditEmailBody: 'שלום מנחם, אשמח לבנות אתר דומה, תוכל לחזור אליי?',
   // Show the About page (set to false to hide it).
   showAbout: true,
   heroTitle: 'שיעורי חסידות והלכה',

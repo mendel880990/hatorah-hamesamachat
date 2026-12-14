@@ -387,7 +387,7 @@
   // Keep this list in step with the .rv-on rule in style.css.
   const RV = '.section-head, .section-more, .topic-card, .lesson-card, .subscribe, .hero-text > *, .hero-latest, .page-head .wrap > *, '
     + '.book-item, .dl-card, .about-hero-card, .about-prose > section, .about-closing, .about-cta, .about-books, '
-    + '.lesson-title, .lesson-facts, .lesson-actions, .prev-next, .description, .series';
+    + '.lesson-title, .lesson-facts, .lesson-actions, .prev-next, .description, .series, .article-card, .article-body > *';
   const html = document.documentElement;
   if (html.classList.contains('rv-on')) {
     window.__rv = true;

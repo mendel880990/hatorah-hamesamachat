@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT, DOWNLOADS, DRIVE_SOURCES } from '../src/config.mjs';
+import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT, DOWNLOADS, BOOKLETS, ARTICLES, DRIVE_SOURCES } from '../src/config.mjs';
+import { readDocx } from './docx.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -34,6 +35,7 @@ const ICON = {
   arrowL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
   grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  article: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
   moon: '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   sun: '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -125,7 +127,7 @@ function layout({ depth, title, description, image, canonical, active, body, abs
   const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} – ${SITE.tagline}`;
   const desc = description || `${SITE.tagline}. ${SITE.heroText}`;
   const url = SITE.url + (canonical || '');
-  const nav = [['', 'ראשי', 'home'], ['#topics', 'נושאים', 'topics'], ['search/', 'חיפוש', 'search'], ...(BOOKS.length ? [['books/', 'ספרים', 'books']] : []), ...(SITE.showAbout ? [['about/', 'אודות', 'about']] : [])];
+  const nav = [['', 'ראשי', 'home'], ['#topics', 'נושאים', 'topics'], ['search/', 'חיפוש', 'search'], ...(BOOKS.length ? [['books/', 'ספרים', 'books']] : []), ...(ARTICLES.length ? [['articles/', 'מאמרים', 'articles']] : []), ...(SITE.showAbout ? [['about/', 'אודות', 'about']] : [])];
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
@@ -152,7 +154,7 @@ try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: r
 <link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${r}assets/style.css">
 </head>
 <body data-root="${r}">
@@ -175,6 +177,7 @@ try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: r
   <a href="${r}#topics"${active === 'topics' ? ' aria-current="page"' : ''}>${ICON.grid}<span>נושאים</span></a>
   <a href="${r}search/"${active === 'search' ? ' aria-current="page"' : ''}>${ICON.search}<span>חיפוש</span></a>
   ${BOOKS.length ? `<a href="${r}books/"${active === 'books' ? ' aria-current="page"' : ''}>${ICON.book}<span>ספרים</span></a>` : ''}
+  ${ARTICLES.length ? `<a href="${r}articles/"${active === 'articles' ? ' aria-current="page"' : ''}>${ICON.article}<span>מאמרים</span></a>` : ''}
   ${SITE.showAbout ? `<a href="${r}about/"${active === 'about' ? ' aria-current="page"' : ''}>${ICON.info}<span>אודות</span></a>` : ''}
   <a href="${esc(SITE.youtube)}" target="_blank" rel="noopener" class="tab-yt">${ICON.yt}<span>יוטיוב</span></a>
 </nav>
@@ -196,6 +199,7 @@ ${body(r)}
         <ul>
           <li><a href="${r}search/">חיפוש שיעורים</a></li>
           ${BOOKS.length ? `<li><a href="${r}books/">ספרי הרב</a></li>` : ''}
+          ${ARTICLES.length ? `<li><a href="${r}articles/">מאמרים</a></li>` : ''}
           ${SITE.showAbout ? `<li><a href="${r}about/">אודות</a></li>` : ''}
           <li><a href="${esc(SITE.youtube)}" target="_blank" rel="noopener">ערוץ היוטיוב</a></li>
         </ul>
@@ -468,11 +472,28 @@ out('search/index.html', layout({
 
 // Books
 const fileSize = (f) => { try { const mb = statSync(path.join(root, 'src', 'assets', f)).size / 1048576; return ` <small class="dl-size" dir="ltr">${mb < 1 ? Math.max(1, Math.round(mb * 1024)) + ' KB' : mb.toFixed(1) + ' MB'}</small>`; } catch { return ''; } };
+// A free-download card. subLine: show the subtitle as its own line under the title (booklets have long subtitles).
+const dlCard = (r, d) => `<article class="dl-card" id="${d.slug}">
+        ${d.cover
+          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" aria-label="פתיחת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
+          : `<div class="dl-icon">${ICON.book}<span>PDF</span></div>`}
+        <div class="dl-body">
+          <h3>${esc(d.title)}${d.subtitle && !d.subLine ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
+          ${d.subtitle && d.subLine ? `<p class="dl-sub">${esc(d.subtitle)}</p>` : ''}
+          ${d.pages ? `<small class="dl-pages">${d.pages} עמודים</small>` : ''}
+          <p>${esc(d.text)}</p>
+          <div class="dl-actions">
+            <a class="btn btn-navy" href="${r}assets/${d.file}" download="${esc(d.downloadName || '')}">${ICON.download}הורדה${fileSize(d.file)}</a>
+            <a class="btn btn-ghost" href="${r}assets/${d.file}" target="_blank" rel="noopener">קריאה באתר</a>
+          </div>
+        </div>
+      </article>`;
 const telHref =(p) => 'tel:' + p.replace(/\D/g, '');
 const waHref = (p) => 'https://wa.me/972' + p.replace(/\D/g, '').replace(/^0/, '');
 if (BOOKS.length) out('books/index.html', layout({
   depth: 1, title: 'ספרי הרב', canonical: 'books/', active: 'books',
-  ld: [crumbs(['ספרי הרב', 'books/']), ...BOOKS.map((b) => ({ '@type': 'Book', name: b.title, author: RABBI, inLanguage: 'he', image: SITE.url + 'assets/' + b.image, url: `${SITE.url}books/#${b.slug}` }))],
+  ld: [crumbs(['ספרי הרב', 'books/']), ...BOOKS.map((b) => ({ '@type': 'Book', name: b.title, author: RABBI, inLanguage: 'he', image: SITE.url + 'assets/' + b.image, url: `${SITE.url}books/#${b.slug}` })),
+    ...BOOKLETS.map((b) => ({ '@type': 'Book', name: b.title, alternativeHeadline: b.subtitle, author: RABBI, inLanguage: 'he', bookFormat: 'https://schema.org/EBook', image: SITE.url + 'assets/' + b.cover, url: `${SITE.url}books/#${b.slug}`, isAccessibleForFree: true }))],
   description: `ספרים מאת ${SITE.rabbi}: ${BOOKS.map((b) => b.title).join(', ')}.`,
   image: SITE.url + 'assets/' + BOOKS[0].image,
   body: (r) => `
@@ -514,22 +535,13 @@ if (BOOKS.length) out('books/index.html', layout({
 ${DOWNLOADS.length ? `<section class="section section-alt" id="downloads">
   <div class="wrap">
     <div class="section-head"><h2>להורדה חינם</h2><p>קובצי PDF לקריאה, להדפסה ולשיתוף</p></div>
-    <div class="downloads">
-      ${DOWNLOADS.map((d) => `<article class="dl-card" id="${d.slug}">
-        ${d.cover
-          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" aria-label="פתיחת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
-          : `<div class="dl-icon">${ICON.book}<span>PDF</span></div>`}
-        <div class="dl-body">
-          <h3>${esc(d.title)}${d.subtitle ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
-          ${d.pages ? `<small class="dl-pages">${d.pages} עמודים</small>` : ''}
-          <p>${esc(d.text)}</p>
-          <div class="dl-actions">
-            <a class="btn btn-navy" href="${r}assets/${d.file}" download="${esc(d.downloadName || '')}">${ICON.download}הורדה${fileSize(d.file)}</a>
-            <a class="btn btn-ghost" href="${r}assets/${d.file}" target="_blank" rel="noopener">קריאה באתר</a>
-          </div>
-        </div>
-      </article>`).join('')}
-    </div>
+    <div class="downloads">${DOWNLOADS.map((d) => dlCard(r, d)).join('')}</div>
+  </div>
+</section>` : ''}
+${BOOKLETS.length ? `<section class="section${DOWNLOADS.length ? '' : ' section-alt'}" id="booklets">
+  <div class="wrap">
+    <div class="section-head"><h2>קונטרסים להורדה</h2><p>קונטרסי הלכה למעשה בלשון קלה וברורה, חינם להורדה ולהדפסה</p></div>
+    <div class="downloads">${BOOKLETS.map((d) => dlCard(r, { ...d, subLine: true })).join('')}</div>
   </div>
 </section>` : ''}`,
 }));
@@ -576,6 +588,109 @@ if (SITE.showAbout) out('about/index.html', layout({
 </section>`,
 }));
 
+// Articles: Word files → title, subtitle lines and body blocks (heading / paragraph / source line / quote).
+function parseArticle({ slug, file }) {
+  const { paras: all, footnotes } = readDocx(path.join(root, 'content', 'articles', file));
+  const paras = all.filter((p) => !/^ב["״]ה$/.test(p.text));
+  // The body size is the font size most of the text is set in.
+  const bySize = {};
+  for (const p of paras) bySize[p.size] = (bySize[p.size] || 0) + p.text.length;
+  const body = Number(Object.entries(bySize).sort((a, b) => b[1] - a[1])[0][0]);
+  const title = paras[0].text;
+  // Subtitle lines: the short centred lines straight after the title.
+  let i = 1;
+  const subtitle = [];
+  while (i < paras.length && paras[i].center && paras[i].text.length < 140) subtitle.push(paras[i++].text);
+  const isQuote = (p) => p && (p.ind || p.center || (p.size > body && p.text.length > 60));
+  const blocks = [];
+  for (; i < paras.length; i++) {
+    const p = paras[i], t = p.text;
+    if (isQuote(p)) {
+      const last = blocks[blocks.length - 1];
+      if (last?.type === 'q') last.paras.push(t); else blocks.push({ type: 'q', paras: [t] });
+    } else if (t.length <= 45 && isQuote(paras[i + 1]) && !/[:]$/.test(t) && /\(|[א-ת]{1,4}\s?[.:]?$/.test(t) && !(p.bold || p.size > body)) {
+      blocks.push({ type: 'src', text: t.replace(/[.:]$/, '') }); // a reference line above a quote, e.g. "בבא מציעא פה."
+    } else if (t.length <= 70 && !/[:.,;]$/.test(t) && (p.bold || p.size > body || !/[.?!]$/.test(t)) && i < paras.length - 1) {
+      blocks.push({ type: 'h', text: t });
+    } else {
+      blocks.push({ type: 'p', text: t });
+    }
+  }
+  const words = paras.reduce((n, p) => n + p.text.split(/\s+/).length, 0);
+  const firstP = blocks.find((b) => b.type === 'p')?.text.replace(/\[\[fn:\d+\]\]/g, '') || '';
+  return { slug, title, subtitle, blocks, footnotes, minutes: Math.max(1, Math.round(words / 180)), excerpt: clip(firstP, 260) };
+}
+const articles = ARTICLES.map(parseArticle);
+const fnText = (s) => esc(s).replace(/\[\[fn:(\d+)\]\]/g, '<sup class="fn"><a href="#fn-$1" id="fnref-$1" aria-label="הערה $1">$1</a></sup>');
+const articleCard = (r, a) => `<a class="article-card" href="${r}articles/${a.slug}/">
+      <span class="ac-kicker">${ICON.article}מאמר · ${a.minutes} דקות קריאה</span>
+      <h2>${esc(a.title)}</h2>
+      ${a.subtitle.length ? `<ul class="ac-sub">${a.subtitle.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+      <p>${esc(a.excerpt)}</p>
+      <span class="ac-more">להמשך קריאה ${ICON.arrowL}</span>
+    </a>`;
+
+if (articles.length) {
+  out('articles/index.html', layout({
+    depth: 1, title: 'מאמרים', canonical: 'articles/', active: 'articles',
+    description: `מאמרי עיון בחסידות ובעבודת ה' מאת ${SITE.rabbi}: ${articles.map((a) => a.title).join(', ')}.`,
+    ld: crumbs(['מאמרים', 'articles/']),
+    body: (r) => `
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
+    <h1>מאמרים</h1>
+    <p class="sub">מאמרי עיון בחסידות ובעבודת ה' מאת ${esc(SITE.rabbi)}.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap"><div class="article-grid">${articles.map((a) => articleCard(r, a)).join('')}</div></div>
+</section>`,
+  }));
+
+  articles.forEach((a, n) => {
+    const others = [...articles.slice(n + 1), ...articles.slice(0, n)].slice(0, 3);
+    const url = `${SITE.url}articles/${a.slug}/`;
+    out(`articles/${a.slug}/index.html`, layout({
+      depth: 2, title: a.title, canonical: `articles/${a.slug}/`, active: 'articles',
+      description: a.subtitle.join(' ') || a.excerpt,
+      ld: [{ '@type': 'Article', headline: a.title, description: a.subtitle.join(' ') || a.excerpt, inLanguage: 'he', url, mainEntityOfPage: url,
+        author: RABBI, publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url }, image: [`${SITE.url}assets/og-image.jpg`] },
+        crumbs(['מאמרים', 'articles/'], [a.title, `articles/${a.slug}/`])],
+      body: (r) => `
+<section class="page-head article-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a><span aria-hidden="true">›</span><a href="${r}articles/">מאמרים</a></nav>
+    <span class="ah-kicker">${ICON.article}מאמר · ${esc(SITE.rabbi)} · ${a.minutes} דקות קריאה</span>
+    <h1>${esc(a.title)}</h1>
+    ${a.subtitle.length ? `<ul class="ah-sub">${a.subtitle.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+  </div>
+</section>
+<section class="section article-section">
+  <div class="wrap">
+    <article class="article-body">
+      ${a.blocks.map((b) => b.type === 'h' ? `<h2>${fnText(b.text)}</h2>`
+        : b.type === 'src' ? `<p class="src">${fnText(b.text)}</p>`
+        : b.type === 'q' ? `<blockquote>${b.paras.map((t) => `<p>${fnText(t)}</p>`).join('')}</blockquote>`
+        : `<p>${fnText(b.text)}</p>`).join('\n      ')}
+      ${a.footnotes.length ? `<aside class="footnotes" aria-label="הערות"><h2>הערות</h2><ol>${a.footnotes.map((t, k) => `<li id="fn-${k + 1}">${esc(t)} <a href="#fnref-${k + 1}" aria-label="חזרה לטקסט">↩</a></li>`).join('')}</ol></aside>` : ''}
+      <div class="article-actions">
+        <a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent(`${a.title} – ${SITE.rabbi}\n${url}`)}" target="_blank" rel="noopener">${ICON.wa}שיתוף בוואטסאפ</a>
+        <a class="btn btn-ghost" href="${r}articles/">→ לכל המאמרים</a>
+      </div>
+    </article>
+  </div>
+</section>
+${others.length ? `<section class="section section-alt">
+  <div class="wrap">
+    <div class="section-head"><h2>עוד מאמרים</h2></div>
+    <div class="article-grid">${others.map((o) => articleCard(r, o)).join('')}</div>
+  </div>
+</section>` : ''}`,
+    }));
+  });
+}
+
 // 404
 out('404.html', layout({
   depth: 0, absolute: true, title: 'הדף לא נמצא',
@@ -594,6 +709,7 @@ const day = (iso) => (iso || '').slice(0, 10);
 const newestDay = (list) => list.reduce((m, v) => (day(v?.publishedAt) > m ? day(v.publishedAt) : m), '');
 const siteDay = newestDay(videos);
 const urls = [['', siteDay], ['search/', siteDay], ...(BOOKS.length ? [['books/', '']] : []), ...(SITE.showAbout ? [['about/', '']] : []),
+  ...(articles.length ? [['articles/', ''], ...articles.map((a) => [`articles/${a.slug}/`, ''])] : []),
   ...topics.map((t) => [`topic/${t.slug}/`, newestDay(t.ids.map((id) => data.videos[id]))]), ...videos.map((v) => [`lesson/${v.id}/`, day(v.publishedAt)])];
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${SITE.url}${u}</loc>${/^\d{4}-\d\d-\d\d$/.test(d) ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`);
 out('.nojekyll', '');

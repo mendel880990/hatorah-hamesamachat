@@ -56,6 +56,34 @@ export const DOWNLOADS = [
   },
 ];
 
+// Booklets (קונטרסים) for free download, shown on the books page in their own section.
+// Title and subtitle are as printed on each booklet's first page.
+export const BOOKLETS = [
+  { slug: 'tekiat-shofar', title: 'תקיעת שופר – הלכה למעשה', subtitle: 'הלכות פסוקות בלשון קלה וברורה, עם דגש לאופן התקיעה לזיכוי הרבים',
+    text: 'על פי השיטות השונות (ש"ע, רמ"א, שועה"ר, משנ"ב, הגר"ע יוסף ופסקי אחרונים). נספח: מנהגי חב"ד.', file: 'books/kuntres-tekiat-shofar.pdf', cover: 'books/cover-kuntres-tekiat-shofar.jpg', pages: 11, downloadName: 'תקיעת שופר הלכה למעשה.pdf' },
+  { slug: 'shofarot', title: 'שופרות כשרים ופסולים', subtitle: 'פסקי דינים למקרים שונים',
+    text: 'על פי השלחן ערוך, רמ"א, שועה"ר, משנ"ב והגר"ע יוסף, עם תוספות מפסקי אחרונים.', file: 'books/kuntres-shofarot.pdf', cover: 'books/cover-kuntres-shofarot.jpg', pages: 5, downloadName: 'שופרות כשרים ופסולים.pdf' },
+  { slug: 'megila', title: 'קריאת מגילה – הלכות מעשיות', subtitle: 'הלכות פסוקות בלשון קלה וברורה, עם דגש לאופן הקריאה לזיכוי הרבים ולבני הבית',
+    text: 'על פי השיטות השונות (ש"ע, רמ"א, שועה"ר, משנ"ב, הגר"ע יוסף ופסקי אחרונים).', file: 'books/kuntres-megila.pdf', cover: 'books/cover-kuntres-megila.jpg', pages: 8, downloadName: 'קריאת מגילה הלכות מעשיות.pdf' },
+  { slug: 'tzitzit', title: 'פסולי ציצית וטלית', subtitle: 'פסקי דינים הלכה למעשה',
+    text: 'על פי השו"ע, משנ"ב ושו"ע הרב, עם פסקי האחרונים: פסקי תשובות והלכה ברורה.', file: 'books/kuntres-tzitzit.pdf', cover: 'books/cover-kuntres-tzitzit.jpg', pages: 5, downloadName: 'פסולי ציצית וטלית.pdf' },
+  { slug: 'yichud', title: 'יחוד – הלכה למעשה', subtitle: 'לגברים ולנשים',
+    text: 'הלכות יחוד מעשיות, בלשון קלה ובדוגמאות הנצרכות לכל אחד ואחת.', file: 'books/kuntres-yichud.pdf', cover: 'books/cover-kuntres-yichud.jpg', pages: 14, downloadName: 'יחוד הלכה למעשה.pdf' },
+  { slug: 'eruv', title: 'מושגים בסוגיית העירוב', subtitle: 'תמצית הסוגיות ודעות הפוסקים סביב החששות בעירוב עירוני',
+    text: 'יסודות ורקע כללי, סוגיות ההלכה ודברי חסידות.', file: 'books/kuntres-eruv.pdf', cover: 'books/cover-kuntres-eruv.jpg', pages: 11, downloadName: 'מושגים בסוגיית העירוב.pdf' },
+];
+
+// Articles (מאמרים): each is a Word file in content/articles/, converted at build time.
+// The title and subtitle lines come from the top of the file itself.
+export const ARTICLES = [
+  { slug: 'mahuta-shel-teshuva', file: 'מהותה של תשובה.docx' },
+  { slug: 'mitzvot-meirot', file: 'מצוות מאירות.docx' },
+  { slug: 'sukkat-shalom', file: 'סוכת שלום.docx' },
+  { slug: 'lashon-hakodesh', file: 'לשון הקודש.docx' },
+  { slug: 'hamaase-hu-haikar', file: 'המעשה הוא העיקר.docx' },
+  { slug: 'haderech-sheyavor', file: 'הדרך שיבור לו האדם.docx' },
+];
+
 // About page text (from the rabbi). Each section: optional heading + paragraphs.
 export const ABOUT = {
   photo: 'rabbi.jpg', // in src/assets/

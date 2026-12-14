@@ -147,11 +147,15 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : `<meta property
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(SITE.name)} – ${esc(SITE.heroTitle)} ${esc(SITE.heroTitleAccent)}">`}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#faf6ee">
 ${ldScript(ld)}<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 // Reveal-on-scroll: hide blocks until they scroll into view (skipped for reduced motion; undone if the script never starts).
 try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}</script>
 <link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${r}assets/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="${r}assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="${r}assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -264,7 +268,9 @@ let audioShown = 0;
 const newest = videos.filter((v) => !v.audio || audioShown++ < 2).slice(0, 8);
 out('index.html', layout({
   depth: 0, active: 'home',
-  ld: [{ '@type': 'WebSite', '@id': SITE.url + '#site', name: SITE.name, alternateName: SITE.tagline, url: SITE.url, inLanguage: 'he', description: SITE.heroText, publisher: RABBI }, RABBI],
+  ld: [{ '@type': 'WebSite', '@id': SITE.url + '#site', name: SITE.name, alternateName: SITE.tagline, url: SITE.url, inLanguage: 'he', description: SITE.heroText, publisher: RABBI, image: SITE.url + 'assets/og-image.jpg' },
+    { '@type': 'WebPage', '@id': SITE.url + '#page', url: SITE.url, name: SITE.name, isPartOf: { '@id': SITE.url + '#site' }, inLanguage: 'he',
+      primaryImageOfPage: { '@type': 'ImageObject', url: SITE.url + 'assets/og-image.jpg', width: 1200, height: 630 } }, RABBI],
   body: (r) => `
 <section class="hero">
   <div class="wrap">

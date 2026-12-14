@@ -194,6 +194,14 @@ ${body(r)}
         <h4>נושאים</h4>
         <ul class="topics">${topics.map((t) => `<li><a href="${r}topic/${t.slug}/">${esc(t.title)}</a></li>`).join('')}</ul>
       </div>
+      ${ARTICLES.length ? `<div>
+        <h4><a href="${r}articles/">מאמרים</a></h4>
+        <ul>${ARTICLES.map((a) => `<li><a href="${r}articles/${a.slug}/">${esc(a.title || a.slug)}</a></li>`).join('')}</ul>
+      </div>` : ''}
+      ${BOOKLETS.length ? `<div>
+        <h4><a href="${r}books/#booklets">קונטרסים</a></h4>
+        <ul>${BOOKLETS.map((b) => `<li><a href="${r}books/#${b.slug}">${esc(b.title)}</a></li>`).join('')}</ul>
+      </div>` : ''}
       <div>
         <h4>האתר</h4>
         <ul>

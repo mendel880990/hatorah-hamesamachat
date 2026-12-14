@@ -444,4 +444,173 @@
     new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n))))
       .observe(document.body, { childList: true, subtree: true });
   }
+
+  /* ---------- article footnotes: open in a floating box instead of jumping to the end ---------- */
+  const fnLinks = $$('.article-body sup.fn a');
+  if (fnLinks.length) {
+    const pop = document.createElement('div');
+    pop.className = 'fn-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.hidden = true;
+    pop.innerHTML = '<button class="fn-x" type="button" aria-label="סגירת ההערה">✕</button><b class="fn-n"></b><div class="fn-text"></div>';
+    document.body.append(pop);
+    let openFor = null;
+    const close = () => { pop.hidden = true; openFor?.setAttribute('aria-expanded', 'false'); openFor = null; };
+    const place = (a) => {
+      const r = a.getBoundingClientRect();
+      if (innerWidth < 640) { pop.classList.add('sheet'); pop.style.left = pop.style.top = ''; return; }
+      pop.classList.remove('sheet');
+      const w = pop.offsetWidth, h = pop.offsetHeight;
+      const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
+      const below = r.bottom + 10 + h < innerHeight || r.top < h + 20;
+      pop.style.left = left + scrollX + 'px';
+      pop.style.top = (below ? r.bottom + 10 : r.top - h - 10) + scrollY + 'px';
+      pop.classList.toggle('above', !below);
+    };
+    fnLinks.forEach((a) => {
+      a.setAttribute('aria-expanded', 'false');
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (openFor === a) return close();
+        const n = a.getAttribute('href').slice(4);
+        const li = document.getElementById('fn-' + n)?.cloneNode(true);
+        if (!li) return;
+        li.querySelector('a[href^="#fnref"]')?.remove();
+        $('.fn-n', pop).textContent = 'הערה ' + n;
+        $('.fn-text', pop).textContent = li.textContent.trim();
+        openFor?.setAttribute('aria-expanded', 'false');
+        openFor = a; a.setAttribute('aria-expanded', 'true');
+        pop.hidden = false;
+        place(a);
+      });
+    });
+    $('.fn-x', pop).addEventListener('click', close);
+    document.addEventListener('click', (e) => { if (openFor && !pop.contains(e.target) && !e.target.closest('sup.fn')) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openFor) { const a = openFor; close(); a.focus(); } });
+    addEventListener('resize', () => openFor && place(openFor));
+  }
+
+  /* ---------- in-site PDF reader (books & booklets), drawn with PDF.js ---------- */
+  const readLinks = $$('a[data-read]');
+  if (readLinks.length) {
+    const BASE = ROOT + 'assets/vendor/pdfjs/';
+    let lib = null, view = null, doc = null, task = null, zoom = 1, pageIO = null, seenIO = null, current = '', token = 0;
+    const getLib = () => (lib ||= import(BASE + 'pdf.min.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = BASE + 'pdf.worker.min.mjs'; return m; }));
+    const build = () => {
+      view = document.createElement('div');
+      view.className = 'pdfv';
+      view.setAttribute('role', 'dialog');
+      view.setAttribute('aria-modal', 'true');
+      view.innerHTML = `<div class="pdfv-bar">
+          <button class="pdfv-btn pdfv-close" type="button" aria-label="סגירה">✕</button>
+          <h2 class="pdfv-title"></h2>
+          <span class="pdfv-count" dir="ltr"></span>
+          <div class="pdfv-tools">
+            <button class="pdfv-btn pdfv-out" type="button" aria-label="הקטנה">−</button>
+            <button class="pdfv-btn pdfv-in" type="button" aria-label="הגדלה">+</button>
+            <a class="pdfv-btn pdfv-dl" aria-label="הורדת הקובץ" title="הורדה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+          </div>
+        </div>
+        <div class="pdfv-scroll"><div class="pdfv-pages"></div><p class="pdfv-msg">טוען את הקובץ…</p></div>`;
+      document.body.append(view);
+      $('.pdfv-close', view).addEventListener('click', () => history.state?.pdfv === token ? history.back() : hide());
+      $('.pdfv-in', view).addEventListener('click', () => setZoom(zoom * 1.25));
+      $('.pdfv-out', view).addEventListener('click', () => setZoom(zoom / 1.25));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view.classList.contains('open')) $('.pdfv-close', view).click(); });
+      let lastW = 0;
+      addEventListener('resize', () => { if (doc && view.classList.contains('open') && Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; layout(); } });
+    };
+    const pageWidth = () => Math.min($('.pdfv-scroll', view).clientWidth - 24, 900) * zoom;
+    const draw = async (box) => {
+      if (box.dataset.drawn === String(zoom)) return;
+      box.dataset.drawn = String(zoom);
+      const page = await doc.getPage(Number(box.dataset.n));
+      const base = page.getViewport({ scale: 1 });
+      const cssW = pageWidth();
+      const dpr = Math.min(devicePixelRatio || 1, 2.5);
+      let scale = (cssW / base.width) * dpr;
+      const maxPx = 16e6; // keep each canvas within what phones can draw
+      if (base.width * base.height * scale * scale > maxPx) scale = Math.sqrt(maxPx / (base.width * base.height));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), canvas, viewport: vp }).promise;
+      if (box.dataset.drawn !== String(zoom)) return; // zoom changed while drawing
+      box.replaceChildren(canvas);
+    };
+    const layout = async () => {
+      const pages = $('.pdfv-pages', view);
+      pageIO?.disconnect(); seenIO?.disconnect();
+      pageIO = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && draw(e.target)), { root: $('.pdfv-scroll', view), rootMargin: '1200px 0px' });
+      const vis = new Map();
+      seenIO = new IntersectionObserver((es) => {
+        es.forEach((e) => vis.set(e.target, e.intersectionRatio));
+        let best = null, ratio = 0;
+        vis.forEach((r, el) => { if (r > ratio) { ratio = r; best = el; } });
+        if (best) $('.pdfv-count', view).textContent = `${best.dataset.n} / ${doc.numPages}`;
+      }, { root: $('.pdfv-scroll', view), threshold: [0, .25, .5, .75, 1] });
+      const first = await doc.getPage(1);
+      const ratio = first.getViewport({ scale: 1 }).height / first.getViewport({ scale: 1 }).width;
+      const w = pageWidth();
+      const boxes = [];
+      for (let n = 1; n <= doc.numPages; n++) {
+        const old = pages.children[n - 1];
+        const box = old || document.createElement('div');
+        if (!old) { box.className = 'pdfv-page'; box.dataset.n = n; box.setAttribute('aria-label', 'עמוד ' + n); boxes.push(box); }
+        box.style.width = w + 'px';
+        box.style.aspectRatio = `1 / ${ratio}`;
+        delete box.dataset.drawn;
+      }
+      pages.append(...boxes);
+      [...pages.children].forEach((b) => { pageIO.observe(b); seenIO.observe(b); });
+    };
+    const setZoom = (z) => {
+      const sc = $('.pdfv-scroll', view);
+      const at = sc.scrollTop / (sc.scrollHeight || 1);
+      zoom = Math.min(3, Math.max(0.6, z));
+      layout().then(() => { sc.scrollTop = at * sc.scrollHeight; });
+    };
+    const show = async (a) => {
+      if (!view) build();
+      const url = a.getAttribute('href');
+      $('.pdfv-title', view).textContent = a.dataset.read;
+      const dl = $('.pdfv-dl', view);
+      dl.href = url; dl.setAttribute('download', a.dataset.file || '');
+      view.classList.add('open');
+      document.documentElement.classList.add('pdfv-open');
+      $('.pdfv-close', view).focus();
+      if (current === url && doc) return;
+      current = url; zoom = 1;
+      $('.pdfv-pages', view).replaceChildren();
+      $('.pdfv-count', view).textContent = '';
+      const msg = $('.pdfv-msg', view);
+      msg.hidden = false; msg.textContent = 'טוען את הקובץ…';
+      try {
+        const pdfjs = await getLib();
+        task?.destroy(); doc = null;
+        task = pdfjs.getDocument({ url, cMapUrl: BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: BASE + 'standard_fonts/', wasmUrl: BASE + 'wasm/', iccUrl: BASE + 'iccs/' });
+        const d = await task.promise;
+        if (current !== url) return;
+        doc = d;
+        await layout();
+        msg.hidden = true;
+      } catch (err) {
+        msg.innerHTML = `לא ניתן להציג את הקובץ כאן. <a href="${esc(url)}" target="_blank" rel="noopener">פתיחה בחלון חדש</a>`;
+      }
+    };
+    const hide = () => {
+      if (!view) return;
+      view.classList.remove('open');
+      document.documentElement.classList.remove('pdfv-open');
+    };
+    // The back button closes the reader instead of leaving the page.
+    addEventListener('popstate', () => { if (view?.classList.contains('open') && history.state?.pdfv !== token) hide(); });
+    readLinks.forEach((a) => a.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; // let "open in new tab" work
+      e.preventDefault();
+      token = Date.now();
+      history.pushState({ pdfv: token }, '');
+      show(a);
+    }));
+  }
 })();

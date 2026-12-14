@@ -127,7 +127,7 @@ function layout({ depth, title, description, image, canonical, active, body, abs
   const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} – ${SITE.tagline}`;
   const desc = description || `${SITE.tagline}. ${SITE.heroText}`;
   const url = SITE.url + (canonical || '');
-  const nav = [['', 'ראשי', 'home'], ['#topics', 'נושאים', 'topics'], ['search/', 'חיפוש', 'search'], ...(BOOKS.length ? [['books/', 'ספרים', 'books']] : []), ...(ARTICLES.length ? [['articles/', 'מאמרים', 'articles']] : []), ...(SITE.showAbout ? [['about/', 'אודות', 'about']] : [])];
+  const nav = [['', 'ראשי', 'home'], ['#topics', 'נושאים', 'topics'], ['search/', 'חיפוש', 'search'], ...(BOOKS.length ? [['books/', 'ספרים וקונטרסים', 'books']] : []), ...(ARTICLES.length ? [['articles/', 'מאמרים', 'articles']] : []), ...(SITE.showAbout ? [['about/', 'אודות', 'about']] : [])];
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
@@ -198,7 +198,7 @@ ${body(r)}
         <h4>האתר</h4>
         <ul>
           <li><a href="${r}search/">חיפוש שיעורים</a></li>
-          ${BOOKS.length ? `<li><a href="${r}books/">ספרי הרב</a></li>` : ''}
+          ${BOOKS.length ? `<li><a href="${r}books/">ספרים וקונטרסים</a></li>` : ''}
           ${ARTICLES.length ? `<li><a href="${r}articles/">מאמרים</a></li>` : ''}
           ${SITE.showAbout ? `<li><a href="${r}about/">אודות</a></li>` : ''}
           <li><a href="${esc(SITE.youtube)}" target="_blank" rel="noopener">ערוץ היוטיוב</a></li>
@@ -475,7 +475,7 @@ const fileSize = (f) => { try { const mb = statSync(path.join(root, 'src', 'asse
 // A free-download card. subLine: show the subtitle as its own line under the title (booklets have long subtitles).
 const dlCard = (r, d) => `<article class="dl-card" id="${d.slug}">
         ${d.cover
-          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" aria-label="פתיחת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
+          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" data-read="${esc(d.title)}" data-file="${esc(d.downloadName || '')}" aria-label="קריאת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
           : `<div class="dl-icon">${ICON.book}<span>PDF</span></div>`}
         <div class="dl-body">
           <h3>${esc(d.title)}${d.subtitle && !d.subLine ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
@@ -484,24 +484,24 @@ const dlCard = (r, d) => `<article class="dl-card" id="${d.slug}">
           ${d.text ? `<p>${esc(d.text)}</p>` : ''}
           <div class="dl-actions">
             <a class="btn btn-navy" href="${r}assets/${d.file}" download="${esc(d.downloadName || '')}">${ICON.download}הורדה${fileSize(d.file)}</a>
-            <a class="btn btn-ghost" href="${r}assets/${d.file}" target="_blank" rel="noopener">קריאה באתר</a>
+            <a class="btn btn-ghost" href="${r}assets/${d.file}" target="_blank" rel="noopener" data-read="${esc(d.title)}" data-file="${esc(d.downloadName || '')}">קריאה באתר</a>
           </div>
         </div>
       </article>`;
 const telHref =(p) => 'tel:' + p.replace(/\D/g, '');
 const waHref = (p) => 'https://wa.me/972' + p.replace(/\D/g, '').replace(/^0/, '');
 if (BOOKS.length) out('books/index.html', layout({
-  depth: 1, title: 'ספרי הרב', canonical: 'books/', active: 'books',
-  ld: [crumbs(['ספרי הרב', 'books/']), ...BOOKS.map((b) => ({ '@type': 'Book', name: b.title, author: RABBI, inLanguage: 'he', image: SITE.url + 'assets/' + b.image, url: `${SITE.url}books/#${b.slug}` })),
+  depth: 1, title: 'ספרים וקונטרסים', canonical: 'books/', active: 'books',
+  ld: [crumbs(['ספרים וקונטרסים', 'books/']), ...BOOKS.map((b) => ({ '@type': 'Book', name: b.title, author: RABBI, inLanguage: 'he', image: SITE.url + 'assets/' + b.image, url: `${SITE.url}books/#${b.slug}` })),
     ...BOOKLETS.map((b) => ({ '@type': 'Book', name: b.title, alternativeHeadline: b.subtitle, author: RABBI, inLanguage: 'he', bookFormat: 'https://schema.org/EBook', image: SITE.url + 'assets/' + b.cover, url: `${SITE.url}books/#${b.slug}`, isAccessibleForFree: true }))],
-  description: `ספרים מאת ${SITE.rabbi}: ${BOOKS.map((b) => b.title).join(', ')}.`,
+  description: `ספרים וקונטרסים מאת ${SITE.rabbi}: ${[...BOOKS, ...BOOKLETS].map((b) => b.title).join(', ')}.`,
   image: SITE.url + 'assets/' + BOOKS[0].image,
   body: (r) => `
 <section class="page-head">
   <div class="wrap">
     <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
-    <h1>ספרי הרב</h1>
-    <p class="sub">ספרים שיצאו לאור מאת ${esc(SITE.rabbi)}.</p>
+    <h1>ספרים וקונטרסים</h1>
+    <p class="sub">ספרים וקונטרסים שיצאו לאור מאת ${esc(SITE.rabbi)}.</p>
   </div>
 </section>
 <section class="section">

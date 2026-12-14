@@ -481,7 +481,7 @@ const dlCard = (r, d) => `<article class="dl-card" id="${d.slug}">
           <h3>${esc(d.title)}${d.subtitle && !d.subLine ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
           ${d.subtitle && d.subLine ? `<p class="dl-sub">${esc(d.subtitle)}</p>` : ''}
           ${d.pages ? `<small class="dl-pages">${d.pages} עמודים</small>` : ''}
-          <p>${esc(d.text)}</p>
+          ${d.text ? `<p>${esc(d.text)}</p>` : ''}
           <div class="dl-actions">
             <a class="btn btn-navy" href="${r}assets/${d.file}" download="${esc(d.downloadName || '')}">${ICON.download}הורדה${fileSize(d.file)}</a>
             <a class="btn btn-ghost" href="${r}assets/${d.file}" target="_blank" rel="noopener">קריאה באתר</a>
@@ -589,7 +589,7 @@ if (SITE.showAbout) out('about/index.html', layout({
 }));
 
 // Articles: Word files → title, subtitle lines and body blocks (heading / paragraph / source line / quote).
-function parseArticle({ slug, file }) {
+function parseArticle({ slug, file, title: setTitle, subtitle: setSub }) {
   const { paras: all, footnotes } = readDocx(path.join(root, 'content', 'articles', file));
   const paras = all.filter((p) => !/^ב["״]ה$/.test(p.text));
   // The body size is the font size most of the text is set in.
@@ -618,14 +618,19 @@ function parseArticle({ slug, file }) {
   }
   const words = paras.reduce((n, p) => n + p.text.split(/\s+/).length, 0);
   const firstP = blocks.find((b) => b.type === 'p')?.text.replace(/\[\[fn:\d+\]\]/g, '') || '';
-  return { slug, title, subtitle, blocks, footnotes, minutes: Math.max(1, Math.round(words / 180)), excerpt: clip(firstP, 260) };
+  return { slug, title: setTitle || title, subtitle: setSub || subtitle, blocks, footnotes, minutes: Math.max(1, Math.round(words / 180)), excerpt: clip(firstP, 260) };
 }
 const articles = ARTICLES.map(parseArticle);
 const fnText = (s) => esc(s).replace(/\[\[fn:(\d+)\]\]/g, '<sup class="fn"><a href="#fn-$1" id="fnref-$1" aria-label="הערה $1">$1</a></sup>');
+// Subtitle lines: statements show as a lead line, questions as a list with diamond markers.
+const subLines = (a, cls) => {
+  const leads = a.subtitle.filter((q) => !/\?$/.test(q)), qs = a.subtitle.filter((q) => /\?$/.test(q));
+  return leads.map((l) => `<p class="${cls}-lead">${esc(l)}</p>`).join('') + (qs.length ? `<ul class="${cls}-sub">${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : '');
+};
 const articleCard = (r, a) => `<a class="article-card" href="${r}articles/${a.slug}/">
       <span class="ac-kicker">${ICON.article}מאמר · ${a.minutes} דקות קריאה</span>
       <h2>${esc(a.title)}</h2>
-      ${a.subtitle.length ? `<ul class="ac-sub">${a.subtitle.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+      ${subLines(a, 'ac')}
       <p>${esc(a.excerpt)}</p>
       <span class="ac-more">להמשך קריאה ${ICON.arrowL}</span>
     </a>`;
@@ -663,7 +668,7 @@ if (articles.length) {
     <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a><span aria-hidden="true">›</span><a href="${r}articles/">מאמרים</a></nav>
     <span class="ah-kicker">${ICON.article}מאמר · ${esc(SITE.rabbi)} · ${a.minutes} דקות קריאה</span>
     <h1>${esc(a.title)}</h1>
-    ${a.subtitle.length ? `<ul class="ah-sub">${a.subtitle.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+    ${subLines(a, 'ah')}
   </div>
 </section>
 <section class="section article-section">

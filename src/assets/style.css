@@ -647,7 +647,7 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
 /* ============ articles ============ */
-.dl-sub { margin: -2px 0 8px !important; color: var(--heading) !important; font-weight: 600; line-height: 1.55 !important; }
+.dl-sub { margin: 2px 0 8px !important; color: var(--heading) !important; font-weight: 600; line-height: 1.55 !important; }
 .article-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
 .article-card { position: relative; display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 30px 28px 26px; box-shadow: var(--shadow); overflow: hidden; transition: transform .25s, box-shadow .25s; }
 .article-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-dark)); }
@@ -659,6 +659,11 @@ mark { background: rgba(219, 178, 117, .45); color: inherit; border-radius: 3px;
 .ac-sub li, .ah-sub li { position: relative; padding-inline-start: 20px; font-family: var(--head); font-weight: 500; color: var(--heading); line-height: 1.45; }
 .ac-sub li::before, .ah-sub li::before { content: ''; position: absolute; inset-inline-start: 0; top: .5em; width: 9px; height: 9px; background: var(--diamond) center / contain no-repeat; }
 .ac-sub li { font-size: 1.02rem; }
+.ac-lead, .ah-lead { margin: 0 !important; font-family: var(--head); font-weight: 700; color: var(--accent) !important; line-height: 1.45; -webkit-line-clamp: unset !important; }
+.ac-lead { font-size: 1.05rem; }
+.ah-lead { margin-top: 12px !important; font-size: clamp(1.15rem, 2vw, 1.4rem); }
+.ah-lead + .ah-sub { margin-top: 10px; }
+.dl-sub + .dl-pages + .dl-actions, .dl-pages + .dl-actions { margin-top: 14px; }
 .article-card p { margin: 0; color: var(--muted); line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .ac-more { margin-top: auto; padding-top: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 700; }
 .ac-more svg { width: 18px; height: 18px; transition: transform .25s; }

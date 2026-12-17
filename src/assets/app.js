@@ -622,8 +622,8 @@
     const n = track.children.length;
     const dots = [...g.querySelectorAll('.ag-dots button')];
     const prev = g.querySelector('.ag-prev'), next = g.querySelector('.ag-next');
-    const at = () => Math.round(track.scrollLeft / track.clientWidth);
-    const go = (i) => track.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * track.clientWidth });
+    const at = () => Math.round(Math.abs(track.scrollLeft) / track.clientWidth); // right-to-left: scrollLeft goes negative
+    const go = (i) => track.scrollTo({ left: -Math.max(0, Math.min(n - 1, i)) * track.clientWidth });
     const sync = () => {
       const i = at();
       dots.forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));

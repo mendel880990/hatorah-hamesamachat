@@ -576,7 +576,7 @@ if (SITE.showAbout) out('about/index.html', layout({
         if (!ph.length) return '';
         const many = ph.length > 1;
         return `<div class="about-photo${many ? ' about-gallery' : ''}"${many ? ` role="region" aria-roledescription="גלריה" aria-label="תמונות ${esc(SITE.rabbi)}"` : ''}>
-        <div class="ag-track" dir="ltr">${ph.map((p, i) => `<img src="${r}assets/${esc(p.file)}" alt="${esc(p.alt || SITE.rabbi)}"${p.pos ? ` style="object-position:${esc(p.pos)}"` : ''}${i ? ' loading="lazy"' : ''}>`).join('')}</div>
+        <div class="ag-track">${ph.map((p, i) => `<img src="${r}assets/${esc(p.file)}" alt="${esc(p.alt || SITE.rabbi)}"${p.pos ? ` style="object-position:${esc(p.pos)}"` : ''}${i ? ' loading="lazy"' : ''}>`).join('')}</div>
         ${many ? `<button class="ag-btn ag-prev" type="button" aria-label="לתמונה הקודמת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
         <button class="ag-btn ag-next" type="button" aria-label="לתמונה הבאה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
         <div class="ag-dots">${ph.map((_, i) => `<button type="button" aria-label="תמונה ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : ''}

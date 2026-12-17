@@ -287,8 +287,11 @@ out('index.html', layout({
         <button class="btn btn-gold" type="submit">חיפוש</button>
       </form>
       <div class="hero-actions">
-        <a class="btn btn-navy" href="${r}lesson/${latest.id}/">${ICON.play}לשיעור האחרון</a>
-        <a class="btn btn-ghost" href="#topics">לכל הנושאים</a>
+        <a class="btn btn-navy" href="#topics">${ICON.play}שיעורים</a>
+        ${SITE.showAbout ? `<a class="btn btn-ghost" href="${r}about/">אודות הרב</a>` : ''}
+        ${BOOKLETS.length ? `<a class="btn btn-ghost" href="${r}books/#booklets">קונטרסים</a>` : ''}
+        ${BOOKS.length ? `<a class="btn btn-ghost" href="${r}books/">ספרים</a>` : ''}
+        ${ARTICLES.length ? `<a class="btn btn-ghost" href="${r}articles/">מאמרים</a>` : ''}
       </div>
       <div class="hero-stats">
         <div><b>${videos.length.toLocaleString('he-IL')}</b><span>שיעורים</span></div>

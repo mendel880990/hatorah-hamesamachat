@@ -781,3 +781,12 @@ html.pdfv-open, html.pdfv-open body { overflow: hidden; }
 .about-gallery { width: 360px; }
 .about-gallery::before { border-radius: 26px; }
 @media (max-width: 900px) { .about-gallery { width: min(340px, 86%); } }
+
+/* home: quick links under the search box */
+.hero-actions { gap: 10px; }
+.hero-actions .btn { padding: 10px 20px; }
+@media (max-width: 520px) {
+  .hero-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .hero-actions .btn { padding: 11px 10px; }
+  .hero-actions .btn:first-child { grid-column: 1 / -1; }
+}

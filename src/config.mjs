@@ -94,7 +94,16 @@ export const ARTICLES = [
 // About page text (from the rabbi). Each section: optional heading + paragraphs.
 export const ABOUT = {
   photo: 'rabbi.jpg', // in src/assets/ (main photo: used for sharing and Google)
-  photos: ['rabbi.jpg'], // photos for the gallery on the about page, in order (in src/assets/)
+  // photos for the gallery on the about page, in order (in src/assets/). pos = which part of the photo to keep when it is cropped
+  photos: [
+    { file: 'about/rabbi-1.jpg', alt: 'הרב גל מיכאלי בלימוד בכולל' },
+    { file: 'about/rabbi-2.jpg', alt: 'הרב גל מיכאלי מוסר שיעור בכולל "אור יעקב"' },
+    { file: 'about/rabbi-3.jpg', alt: 'הרב גל מיכאלי בהתוועדות' },
+    { file: 'about/rabbi-4.jpg', alt: 'הרב גל מיכאלי עם רב' },
+    { file: 'about/rabbi-5.jpg', alt: 'הרב גל מיכאלי בשיחה עם רב' },
+    { file: 'about/rabbi-6.jpg', alt: 'הרב גל מיכאלי באירוע', pos: '28% 50%' },
+    { file: 'about/rabbi-7.jpg', alt: 'הרב גל מיכאלי בשיחה עם רב', pos: '62% 50%' },
+  ],
   lead: 'רב, מחבר ספרים ועוסק בהפצת התורה והחסידות.',
   roles: [
     'מורה הוראה ופוסק הלכה',

@@ -40,6 +40,7 @@ const ICON = {
   moon: '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   sun: '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   pause: '<svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
   back15: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><text x="12.2" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="Assistant, sans-serif">15</text></svg>',
@@ -563,19 +564,31 @@ ${BOOKLETS.length ? `<section class="section${DOWNLOADS.length ? '' : ' section-
 // About (hidden while SITE.showAbout is false)
 if (SITE.showAbout) out('about/index.html', layout({
   depth: 1, title: `אודות ${SITE.rabbi}`, canonical: 'about/', active: 'about',
-  description: ABOUT.lead,
+  description: `${SITE.rabbi}: ${ABOUT.lead} ${(ABOUT.roles || []).join(', ')}.`,
   image: ABOUT.photo ? SITE.url + 'assets/' + ABOUT.photo : undefined,
-  ld: [{ '@type': 'ProfilePage', url: SITE.url + 'about/', inLanguage: 'he', mainEntity: { ...RABBI, description: ABOUT.lead, ...(ABOUT.photo ? { image: SITE.url + 'assets/' + ABOUT.photo } : {}) } }, crumbs([`אודות ${SITE.rabbi}`, 'about/'])],
+  ld: [{ '@type': 'ProfilePage', url: SITE.url + 'about/', inLanguage: 'he', mainEntity: { ...RABBI, description: ABOUT.lead, ...(ABOUT.roles ? { jobTitle: ABOUT.roles } : {}), ...(ABOUT.contact ? { email: ABOUT.contact.email, telephone: '+972' + ABOUT.contact.phone.replace(/^0/, '') } : {}), ...(ABOUT.photo ? { image: SITE.url + 'assets/' + ABOUT.photo } : {}) } }, crumbs([`אודות ${SITE.rabbi}`, 'about/'])],
   body: (r) => `
 <section class="about-hero">
   <div class="wrap">
     <div class="about-hero-card${ABOUT.photo ? ' has-photo' : ''}">
-      ${ABOUT.photo ? `<div class="about-photo"><img src="${r}assets/${ABOUT.photo}" alt="${esc(SITE.rabbi)}"></div>` : ''}
+      ${(() => {
+        const ph = ABOUT.photos?.length ? ABOUT.photos : ABOUT.photo ? [ABOUT.photo] : [];
+        if (!ph.length) return '';
+        const many = ph.length > 1;
+        return `<div class="about-photo${many ? ' about-gallery' : ''}"${many ? ` role="region" aria-roledescription="גלריה" aria-label="תמונות ${esc(SITE.rabbi)}"` : ''}>
+        <div class="ag-track" dir="ltr">${ph.map((f, i) => `<img src="${r}assets/${esc(f)}" alt="${esc(SITE.rabbi)}${many ? ` – תמונה ${i + 1} מתוך ${ph.length}` : ''}"${i ? ' loading="lazy"' : ''}>`).join('')}</div>
+        ${many ? `<button class="ag-btn ag-prev" type="button" aria-label="לתמונה הקודמת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button class="ag-btn ag-next" type="button" aria-label="לתמונה הבאה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <div class="ag-dots">${ph.map((_, i) => `<button type="button" aria-label="תמונה ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : ''}
+      </div>`;
+      })()}
       <div class="about-hero-text">
         <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
         <small class="about-kicker">אודות</small>
         <h1>${esc(SITE.rabbi)}</h1>
         <p class="about-lead">${esc(ABOUT.lead)}</p>
+        ${ABOUT.roles?.length ? `<ul class="about-roles">${ABOUT.roles.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${ABOUT.contact ? `<div class="about-contact"><p>${esc(ABOUT.contact.label)}</p><div class="about-contact-btns"><a class="btn btn-gold" href="tel:+972${ABOUT.contact.phone.replace(/^0/, '')}" dir="ltr">${ICON.phone}${ABOUT.contact.phone.replace(/^(\d{3})/, '$1-')}</a><a class="btn btn-wa" href="https://wa.me/972${ABOUT.contact.phone.replace(/^0/, '')}" target="_blank" rel="noopener">${ICON.wa}וואטסאפ</a><a class="btn btn-light" href="mailto:${esc(ABOUT.contact.email)}">${ICON.mail}${esc(ABOUT.contact.email)}</a></div></div>` : ''}
       </div>
     </div>
   </div>

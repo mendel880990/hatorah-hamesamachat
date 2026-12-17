@@ -614,3 +614,29 @@
     }));
   }
 })();
+
+// About page: photo gallery (swipe, arrows, dots, arrow keys)
+(() => {
+  document.querySelectorAll('.about-gallery').forEach((g) => {
+    const track = g.querySelector('.ag-track');
+    const n = track.children.length;
+    const dots = [...g.querySelectorAll('.ag-dots button')];
+    const prev = g.querySelector('.ag-prev'), next = g.querySelector('.ag-next');
+    const at = () => Math.round(track.scrollLeft / track.clientWidth);
+    const go = (i) => track.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * track.clientWidth });
+    const sync = () => {
+      const i = at();
+      dots.forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
+      prev.disabled = i === 0; next.disabled = i === n - 1;
+    };
+    prev.addEventListener('click', () => go(at() - 1));
+    next.addEventListener('click', () => go(at() + 1));
+    dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
+    track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(at() + 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(at() - 1); }
+    });
+    sync();
+  });
+})();

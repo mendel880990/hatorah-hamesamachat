@@ -215,10 +215,55 @@
     const params = new URLSearchParams(location.search);
     q.value = params.get('q') || '';
     if (params.get('t')) sel.value = params.get('t');
-    getIndex().then(({ videos, topics }) => {
+    const wBox = $('#writings'), wList = $('#writing-list');
+    const getWritings = wBox ? fetch(ROOT + 'assets/writings.json').then((r) => r.json()).catch(() => []) : Promise.resolve([]);
+    // a short piece of the article around the first word that matched, with the words marked
+    const snippet = (text, words) => {
+      if (!text) return '';
+      const re = /[\p{L}\p{N}"'״׳]+/gu;
+      let m;
+      while ((m = re.exec(text))) {
+        if (tokenize(m[0]).some((t) => words.has(t))) {
+          let a = Math.max(0, m.index - 90), b = Math.min(text.length, m.index + 150);
+          if (a > 0) a = text.indexOf(' ', a) + 1;
+          if (b < text.length) b = text.lastIndexOf(' ', b);
+          return (a > 0 ? '…' : '') + highlight(text.slice(a, b), words).replace(/^…?/, '') + (b < text.length ? '…' : '');
+        }
+      }
+      return '';
+    };
+    Promise.all([getIndex(), getWritings]).then(([{ videos, topics }, writings]) => {
       const search = makeSearch(videos.map((v) => ({ title: v.t, text: v.d + ' ' + v.p.map((p) => topics[p]).join(' ') })));
+      // Articles are long, so here every word must really appear (also inside a longer word), no loose spelling.
+      const wDocs = writings.map((w) => ({ head: tokenize(w.t + ' ' + w.s), body: tokenize(w.x) }));
+      const wSearch = (query) => {
+        const qs = [...new Set(tokenize(query))];
+        const words = new Set(), found = [];
+        wDocs.forEach((d, i) => {
+          let score = 0;
+          for (const w of qs) {
+            const h = d.head.filter((t) => t.includes(w)), b = d.body.filter((t) => t.includes(w));
+            if (!h.length && !b.length) return;
+            score += h.length * 100 + b.length;
+            [...h, ...b].forEach((t) => words.add(t));
+          }
+          if (qs.length) found.push([i, score]);
+        });
+        return { ids: found.sort((a, b) => b[1] - a[1]).map(([i]) => i), words };
+      };
       const run = () => {
         const t = sel.value;
+        if (wBox) {
+          const w = q.value && !t ? wSearch(q.value) : { ids: null };
+          const found = w.ids ? w.ids.slice(0, 12).map((i) => writings[i]) : [];
+          wBox.hidden = !found.length;
+          wList.innerHTML = found.map((d) => `<a class="writing" href="${ROOT}${d.u}">
+            <span class="w-kind">${d.k === 'a' ? 'מאמר' : 'קונטרס'}</span>
+            <b>${highlight(d.t, w.words)}</b>
+            ${d.s ? `<span class="w-sub">${esc(d.s)}</span>` : ''}
+            ${d.x ? `<span class="w-snip">${snippet(d.x, w.words)}</span>` : ''}
+          </a>`).join('');
+        }
         const { ids, level, words } = search(q.value);
         const res = (ids ? ids.map((i) => videos[i]) : videos).filter((v) => !t || v.p.includes(t));
         const shown = res.slice(0, 60);

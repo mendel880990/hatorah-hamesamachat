@@ -466,13 +466,13 @@ for (const v of videos) {
 
 // Search
 out('search/index.html', layout({
-  depth: 1, title: 'חיפוש שיעורים', canonical: 'search/', active: 'search',
+  depth: 1, title: 'חיפוש באתר', canonical: 'search/', active: 'search',
   body: (r) => `
 <section class="page-head">
   <div class="wrap">
     <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
-    <h1>חיפוש שיעורים</h1>
-    <p class="sub">חפשו לפי מילים מהכותרת או מתיאור השיעור, וסננו לפי נושא.</p>
+    <h1>חיפוש באתר</h1>
+    <p class="sub">חפשו בשיעורים, במאמרים ובקונטרסים. בשיעורים אפשר גם לסנן לפי נושא.</p>
   </div>
 </section>
 <section class="section">
@@ -481,6 +481,7 @@ out('search/index.html', layout({
       <label class="search-box"><span class="sr-only">מילות חיפוש</span>${ICON.search}<input id="q" type="search" placeholder="למשל: אהבת ישראל, חנוכה, פרק לב…" autocomplete="off" autofocus></label>
       <label><span class="sr-only">נושא</span><select id="topic"><option value="">כל הנושאים</option>${topics.map((t) => `<option value="${t.slug}">${esc(t.title)}</option>`).join('')}</select></label>
     </div>
+    <div class="writings" id="writings" hidden><h2>במאמרים ובקונטרסים</h2><div class="writing-list" id="writing-list"></div><h2 class="writings-lessons">בשיעורים</h2></div>
     <p class="result-count" id="result-count" aria-live="polite" style="margin:-12px 0 20px"></p>
     <div class="lesson-grid" id="results"></div>
     <p class="empty" id="search-empty">לא נמצאו שיעורים. נסו מילה אחרת או הסירו את סינון הנושא.</p>
@@ -648,7 +649,9 @@ function parseArticle({ slug, file, title: setTitle, subtitle: setSub }) {
   }
   const words = paras.reduce((n, p) => n + p.text.split(/\s+/).length, 0);
   const firstP = blocks.find((b) => b.type === 'p')?.text.replace(/\[\[fn:\d+\]\]/g, '') || '';
-  return { slug, title: setTitle || title, subtitle: setSub || subtitle, blocks, footnotes, minutes: Math.max(1, Math.round(words / 180)), excerpt: clip(firstP, 260) };
+  const pdf = existsSync(path.join(root, 'src', 'assets', 'articles', slug + '.pdf')) ? `articles/${slug}.pdf` : '';
+  const text = [...paras.map((p) => p.text), ...footnotes].join(' ').replace(/\[\[fn:\d+\]\]/g, '').replace(/\s+/g, ' ');
+  return { slug, pdf, text, title: setTitle || title, subtitle: setSub || subtitle, blocks, footnotes, minutes: Math.max(1, Math.round(words / 180)), excerpt: clip(firstP, 260) };
 }
 const articles = ARTICLES.map(parseArticle);
 const fnText = (s) => esc(s).replace(/\[\[fn:(\d+)\]\]/g, '<sup class="fn"><a href="#fn-$1" id="fnref-$1" aria-label="הערה $1">$1</a></sup>');
@@ -699,6 +702,7 @@ if (articles.length) {
     <span class="ah-kicker">${ICON.article}מאמר · ${esc(SITE.rabbi)} · ${a.minutes} דקות קריאה</span>
     <h1>${esc(a.title)}</h1>
     ${subLines(a, 'ah')}
+    ${a.pdf ? `<div class="ah-actions"><a class="btn btn-outline" href="${r}assets/${a.pdf}" download="${esc(a.title)} - ${esc(SITE.rabbi)}.pdf">${ICON.download}הורדת המאמר (PDF)</a></div>` : ''}
   </div>
 </section>
 <section class="section article-section">
@@ -710,6 +714,7 @@ if (articles.length) {
         : `<p>${fnText(b.text)}</p>`).join('\n      ')}
       ${a.footnotes.length ? `<aside class="footnotes" aria-label="הערות"><h2>הערות</h2><ol>${a.footnotes.map((t, k) => `<li id="fn-${k + 1}">${esc(t)} <a href="#fnref-${k + 1}" aria-label="חזרה לטקסט">↩</a></li>`).join('')}</ol></aside>` : ''}
       <div class="article-actions">
+        ${a.pdf ? `<a class="btn btn-navy" href="${r}assets/${a.pdf}" download="${esc(a.title)} - ${esc(SITE.rabbi)}.pdf">${ICON.download}הורדת המאמר (PDF)</a>` : ''}
         <a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent(`${a.title} – ${SITE.rabbi}\n${url}`)}" target="_blank" rel="noopener">${ICON.wa}שיתוף בוואטסאפ</a>
         <a class="btn btn-ghost" href="${r}articles/">→ לכל המאמרים</a>
       </div>
@@ -731,6 +736,12 @@ out('404.html', layout({
   depth: 0, absolute: true, title: 'הדף לא נמצא',
   body: (r) => `<section class="section"><div class="wrap" style="text-align:center"><h1 style="color:var(--navy);font-size:2.4rem">הדף לא נמצא</h1><p style="color:var(--muted)">ייתכן שהשיעור הוסר או שהקישור שגוי.</p><p><a class="btn btn-navy" href="${r}">לדף הבית</a></p></div></section>`,
 }));
+
+// Search index for articles and booklets (search page only; articles with their full text)
+out('assets/writings.json', JSON.stringify([
+  ...articles.map((a) => ({ k: 'a', u: `articles/${a.slug}/`, t: a.title, s: a.subtitle.join(' '), x: a.text })),
+  ...BOOKLETS.map((b) => ({ k: 'k', u: `books/#${b.slug}`, t: b.title, s: b.subtitle || '', x: '' })),
+]));
 
 // Search index for the browser (search page + "continue learning")
 out('assets/index.json', JSON.stringify({

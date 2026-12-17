@@ -790,3 +790,17 @@ html.pdfv-open, html.pdfv-open body { overflow: hidden; }
   .hero-actions .btn { padding: 11px 10px; }
   .hero-actions .btn:first-child { grid-column: 1 / -1; }
 }
+
+/* search: articles and booklets */
+.writings { margin-bottom: 8px; }
+.writings h2 { font-size: 1.5rem; font-weight: 900; margin: 0 0 16px; }
+.writings .writings-lessons { margin: 36px 0 20px; }
+.writing-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.writing { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--gold); border-radius: 12px; padding: 16px 20px; transition: border-color .2s; }
+.writing:hover { border-color: var(--gold); }
+.writing .w-kind { color: var(--accent); font-weight: 700; font-size: .85rem; }
+.writing b { font-family: var(--head); font-size: 1.3rem; color: var(--heading); line-height: 1.3; }
+.writing .w-sub { color: var(--heading); font-size: .95rem; font-weight: 600; }
+.writing .w-snip { color: var(--muted); font-size: .95rem; line-height: 1.7; margin-top: 4px; }
+@media (max-width: 760px) { .writing-list { grid-template-columns: 1fr; } }
+.ah-actions { margin-top: 20px; }

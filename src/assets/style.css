@@ -804,3 +804,9 @@ html.pdfv-open, html.pdfv-open body { overflow: hidden; }
 .writing .w-snip { color: var(--muted); font-size: .95rem; line-height: 1.7; margin-top: 4px; }
 @media (max-width: 760px) { .writing-list { grid-template-columns: 1fr; } }
 .ah-actions { margin-top: 20px; }
+
+/* footer small print: privacy + accessibility */
+.site-footer .legal { margin-top: 36px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.08); font-size: .78rem; line-height: 1.7; color: #8593a8; display: grid; gap: 6px; }
+.site-footer .legal p { margin: 0; }
+.site-footer .legal strong { color: #aab6c8; font-weight: 600; }
+.site-footer .legal a { color: #aab6c8; text-decoration: underline; text-underline-offset: 2px; }

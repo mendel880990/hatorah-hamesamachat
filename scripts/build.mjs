@@ -218,6 +218,10 @@ ${body(r)}
         </ul>
       </div>
     </div>
+    <div class="legal">
+      <p><strong>פרטיות:</strong> באתר אין עוגיות של האתר ואין כלי מעקב, סטטיסטיקה או פרסום. העדפות התצוגה, מהירות ההשמעה וההתקדמות בשיעורים נשמרות רק בדפדפן שלכם ואינן נשלחות לשום מקום. נגני השיעורים של יוטיוב ושל גוגל דרייב, וכן הגופנים, נטענים משירותי גוגל ובכפוף למדיניות הפרטיות שלה.</p>
+      <p><strong>נגישות:</strong> האתר נבנה כדי להיות נגיש ככל האפשר: ניווט במקלדת, תמיכה בקוראי מסך, טקסט חלופי לתמונות ומצב תצוגה כהה. נתקלתם בבעיית נגישות? נשמח לשמוע${ABOUT?.contact?.email ? `: <a href="mailto:${esc(ABOUT.contact.email)}" dir="ltr">${esc(ABOUT.contact.email)}</a>` : ''}${ABOUT?.contact?.phone ? ` · <a href="tel:${esc(ABOUT.contact.phone)}" dir="ltr">${esc(ABOUT.contact.phone.replace(/^(\d{3})/, '$1-'))}</a>` : ''}.</p>
+    </div>
     <div class="copy">© ${new Date().getFullYear()} ${esc(SITE.name)} · ${esc(SITE.rabbi)}${SITE.credit ? `<small class="credit">${esc(SITE.credit)}${SITE.creditEmail ? `<span class="credit-sep"> · </span><span class="credit-contact">${SITE.creditEmailLabel ? esc(SITE.creditEmailLabel) + ' ' : ''}<a href="mailto:${esc(SITE.creditEmail)}?subject=${encodeURIComponent(SITE.creditEmailSubject || '')}&amp;body=${encodeURIComponent(SITE.creditEmailBody || '')}" dir="ltr">${esc(SITE.creditEmail)}</a></span>` : ''}</small>` : ''}</div>
   </div>
 </footer>

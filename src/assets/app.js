@@ -157,7 +157,7 @@
   }
 
   /* ---------- light / dark mode (remembered in this browser) ---------- */
-  $('.theme-toggle')?.addEventListener('click', () => {
+  $('.theme-switch')?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('tm-theme', next); } catch {}
@@ -376,7 +376,7 @@
       try { speed = Number(localStorage.getItem('tm-speed')) || 1; } catch {}
       if (!SPEEDS.includes(speed)) speed = 1;
       const fmtSpeed = (s) => String(s).replace(/^0\./, '.') + '×';
-      const setSpeed = (s) => { speed = s; au.playbackRate = s; speedBtn.textContent = fmtSpeed(s); try { localStorage.setItem('tm-speed', s); } catch {} };
+      const setSpeed = (s) => { speed = s; au.playbackRate = s; speedBtn.textContent = fmtSpeed(s); speedBtn.setAttribute('aria-label', 'מהירות השמעה ' + fmtSpeed(s)); try { localStorage.setItem('tm-speed', s); } catch {} };
       setSpeed(speed);
       const dur = () => (isFinite(au.duration) && au.duration) || Number(playerEl.dataset.d) || 0;
       const paint = () => {
@@ -684,4 +684,27 @@
     });
     sync();
   });
+})();
+
+// Accessibility button: text size, high contrast, marked links, no animations (remembered in this browser)
+(() => {
+  const box = document.querySelector('.a11y'), opener = document.querySelector('.a11y-open');
+  if (!box || !opener) return;
+  const KEY = 'tm-a11y', root = document.documentElement;
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  const apply = () => {
+    for (const k of ['contrast', 'links', 'still', 'text']) state[k] ? root.dataset[k] = state[k] === true ? '1' : state[k] : delete root.dataset[k];
+    if (state.still) root.classList.remove('rv-on');
+    box.querySelectorAll('[data-opt]').forEach((b) => b.setAttribute('aria-pressed', !!state[b.dataset.opt]));
+    box.querySelectorAll('[data-text]').forEach((b) => b.setAttribute('aria-pressed', (state.text || '') === b.dataset.text));
+  };
+  const save = () => { apply(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  opener.addEventListener('click', () => box.showModal());
+  box.querySelector('.a11y-close').addEventListener('click', () => box.close());
+  box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); // a click outside the panel
+  box.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => { state[b.dataset.opt] = !state[b.dataset.opt]; save(); }));
+  box.querySelectorAll('[data-text]').forEach((b) => b.addEventListener('click', () => { state.text = b.dataset.text; save(); }));
+  box.querySelector('.a11y-reset').addEventListener('click', () => { state = {}; save(); });
+  apply();
 })();

@@ -21,6 +21,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '�
 const firstPara = (s) => clip((s || '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim(), 180);
 
 const ICON = {
+  a11y: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.2" r="1.7" fill="currentColor" stroke="none"/><path d="M4.5 8.5c5 1.4 10 1.4 15 0M12 9.6v4.6M12 14.2 8.6 21M12 14.2l3.4 6.8"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
@@ -151,8 +152,10 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : `<meta property
 <meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#faf6ee">
 ${ldScript(ld)}<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+// Accessibility choices (see the accessibility button), applied before the page is drawn.
+try{var a=JSON.parse(localStorage.getItem('tm-a11y')||'{}'),d=document.documentElement.dataset;if(a.contrast)d.contrast='1';if(a.links)d.links='1';if(a.still)d.still='1';if(a.text)d.text=a.text}catch(e){}
 // Reveal-on-scroll: hide blocks until they scroll into view (skipped for reduced motion; undone if the script never starts).
-try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}</script>
+try{if('IntersectionObserver' in window&&!document.documentElement.dataset.still&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}</script>
 <link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${r}assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="icon" href="${r}assets/icon-192.png" type="image/png" sizes="192x192">
@@ -163,18 +166,21 @@ try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: r
 <link rel="stylesheet" href="${r}assets/style.css">
 </head>
 <body data-root="${r}">
+<a class="skip-link" href="#main">דילוג לתוכן</a>
 <header class="site-header">
   <span class="bh">ב"ה</span>
   <div class="wrap">
-    <a class="brand" href="${r}" aria-label="${esc(SITE.name)} – דף הבית">
+    <a class="brand" href="${r}">
       <span class="brand-mark">${ICON.book}</span>
       <span class="brand-text"><strong>${esc(SITE.name)}</strong><span>${esc(SITE.tagline)}</span></span>
+      <span class="sr-only"> – דף הבית</span>
     </a>
     <nav class="main-nav" id="main-nav" aria-label="ניווט ראשי">
       ${nav.map(([href, label, key]) => `<a href="${r}${href}"${active === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
       <a class="btn-yt" href="${esc(SITE.youtube)}" target="_blank" rel="noopener">${ICON.yt}הרשמה לערוץ</a>
     </nav>
-    <button class="theme-toggle" type="button" aria-label="מעבר בין מצב בהיר לכהה" title="מצב בהיר / כהה">${ICON.moon}${ICON.sun}</button>
+    <button class="theme-toggle a11y-open" type="button" aria-haspopup="dialog" aria-label="אפשרויות נגישות" title="נגישות">${ICON.a11y}</button>
+    <button class="theme-toggle theme-switch" type="button" aria-label="מעבר בין מצב בהיר לכהה" title="מצב בהיר / כהה">${ICON.moon}${ICON.sun}</button>
   </div>
 </header>
 <nav class="tabbar" aria-label="ניווט בטלפון">
@@ -186,7 +192,7 @@ try{if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: r
   ${SITE.showAbout ? `<a href="${r}about/"${active === 'about' ? ' aria-current="page"' : ''}>${ICON.info}<span>אודות</span></a>` : ''}
   <a href="${esc(SITE.youtube)}" target="_blank" rel="noopener" class="tab-yt">${ICON.yt}<span>יוטיוב</span></a>
 </nav>
-<main>
+<main id="main" tabindex="-1">
 ${body(r)}
 </main>
 <footer class="site-footer">
@@ -196,19 +202,19 @@ ${body(r)}
         <a class="brand" href="${r}"><span class="brand-mark">${ICON.book}</span><span class="brand-text"><strong>${esc(SITE.name)}</strong><span>${esc(SITE.tagline)}</span></span></a>
       </div>
       <div>
-        <h4>נושאים</h4>
+        <h2>נושאים</h2>
         <ul class="topics">${topics.map((t) => `<li><a href="${r}topic/${t.slug}/">${esc(t.title)}</a></li>`).join('')}</ul>
       </div>
       ${ARTICLES.length ? `<div>
-        <h4><a href="${r}articles/">מאמרים</a></h4>
+        <h2><a href="${r}articles/">מאמרים</a></h2>
         <ul>${ARTICLES.map((a) => `<li><a href="${r}articles/${a.slug}/">${esc(a.title || a.slug)}</a></li>`).join('')}</ul>
       </div>` : ''}
       ${BOOKLETS.length ? `<div>
-        <h4><a href="${r}books/#booklets">קונטרסים</a></h4>
+        <h2><a href="${r}books/#booklets">קונטרסים</a></h2>
         <ul>${BOOKLETS.map((b) => `<li><a href="${r}books/#${b.slug}">${esc(b.title)}</a></li>`).join('')}</ul>
       </div>` : ''}
       <div>
-        <h4>האתר</h4>
+        <h2>האתר</h2>
         <ul>
           <li><a href="${r}search/">חיפוש שיעורים</a></li>
           ${BOOKS.length ? `<li><a href="${r}books/">ספרים וקונטרסים</a></li>` : ''}
@@ -219,12 +225,23 @@ ${body(r)}
       </div>
     </div>
     <div class="legal">
-      <p><strong>פרטיות:</strong> באתר אין עוגיות של האתר ואין כלי מעקב, סטטיסטיקה או פרסום. העדפות התצוגה, מהירות ההשמעה וההתקדמות בשיעורים נשמרות רק בדפדפן שלכם ואינן נשלחות לשום מקום. נגני השיעורים של יוטיוב ושל גוגל דרייב, וכן הגופנים, נטענים משירותי גוגל ובכפוף למדיניות הפרטיות שלה.</p>
-      <p><strong>נגישות:</strong> האתר נבנה כדי להיות נגיש ככל האפשר: ניווט במקלדת, תמיכה בקוראי מסך, טקסט חלופי לתמונות ומצב תצוגה כהה. נתקלתם בבעיית נגישות? נשמח לשמוע${SITE.creditEmail ? `: <a href="mailto:${esc(SITE.creditEmail)}" dir="ltr">${esc(SITE.creditEmail)}</a>` : ''}.</p>
+      <p><strong>פרטיות:</strong> האתר אינו יוצר עוגיות משלו, ואין בו כלי מעקב, סטטיסטיקה או פרסום. ההעדפות שלכם וההתקדמות בשיעורים נשמרות רק בדפדפן שלכם. האתר משתמש בשירותי YouTube API: הסרטונים ותמונות השיעורים נטענים מיוטיוב, והגופנים מגוגל. בטעינה שלהם גוגל מקבלת פרטים טכניים כמו כתובת ה-IP, ובנגן היא עשויה גם לשמור מידע בדפדפן, לפי <a href="https://policies.google.com/privacy?hl=iw" target="_blank" rel="noopener">מדיניות הפרטיות של גוגל</a> ו<a href="https://www.youtube.com/t/terms?hl=iw" target="_blank" rel="noopener">תנאי השימוש של יוטיוב</a>.</p>
+      <p><strong>נגישות:</strong> כפתור הנגישות נמצא בראש כל עמוד. <a href="${r}accessibility/">הצהרת נגישות</a></p>
     </div>
     <div class="copy">© ${new Date().getFullYear()} ${esc(SITE.name)} · ${esc(SITE.rabbi)}${SITE.credit ? `<small class="credit">${esc(SITE.credit)}${SITE.creditEmail ? `<span class="credit-sep"> · </span><span class="credit-contact">${SITE.creditEmailLabel ? esc(SITE.creditEmailLabel) + ' ' : ''}<a href="mailto:${esc(SITE.creditEmail)}?subject=${encodeURIComponent(SITE.creditEmailSubject || '')}&amp;body=${encodeURIComponent(SITE.creditEmailBody || '')}" dir="ltr">${esc(SITE.creditEmail)}</a></span>` : ''}</small>` : ''}</div>
   </div>
 </footer>
+<dialog class="a11y" aria-labelledby="a11y-title">
+  <div class="a11y-head"><h2 id="a11y-title">נגישות</h2><button type="button" class="a11y-close" aria-label="סגירה">✕</button></div>
+  <div class="a11y-text" role="group" aria-labelledby="a11y-text-label">
+    <span id="a11y-text-label">גודל הטקסט</span>
+    <div><button type="button" data-text="" aria-pressed="true">רגיל</button><button type="button" data-text="1" aria-pressed="false">גדול</button><button type="button" data-text="2" aria-pressed="false">גדול מאוד</button></div>
+  </div>
+  <button type="button" class="a11y-opt" data-opt="contrast" aria-pressed="false">ניגודיות גבוהה</button>
+  <button type="button" class="a11y-opt" data-opt="links" aria-pressed="false">הדגשת קישורים</button>
+  <button type="button" class="a11y-opt" data-opt="still" aria-pressed="false">עצירת אנימציות</button>
+  <div class="a11y-foot"><button type="button" class="a11y-reset">איפוס</button><a href="${r}accessibility/">הצהרת נגישות</a></div>
+</dialog>
 <script src="${r}assets/app.js" defer></script>
 </body>
 </html>`;
@@ -498,7 +515,7 @@ const fileSize = (f) => { try { const mb = statSync(path.join(root, 'src', 'asse
 // A free-download card. subLine: show the subtitle as its own line under the title (booklets have long subtitles).
 const dlCard = (r, d) => `<article class="dl-card" id="${d.slug}">
         ${d.cover
-          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" data-read="${esc(d.title)}" data-file="${esc(d.downloadName || '')}" aria-label="קריאת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
+          ? `<a class="dl-cover" href="${r}assets/${d.file}" target="_blank" rel="noopener" data-read="${esc(d.title)}" data-file="${esc(d.downloadName || '')}" aria-label="PDF – קריאת ${esc(d.title)}"><img src="${r}assets/${d.cover}" alt="שער ${esc(d.title)}" loading="lazy"><span>PDF</span></a>`
           : `<div class="dl-icon">${ICON.book}<span>PDF</span></div>`}
         <div class="dl-body">
           <h3>${esc(d.title)}${d.subtitle && !d.subLine ? ` <em>${esc(d.subtitle)}</em>` : ''}</h3>
@@ -584,7 +601,7 @@ if (SITE.showAbout) out('about/index.html', layout({
         if (!ph.length) return '';
         const many = ph.length > 1;
         return `<div class="about-photo${many ? ' about-gallery' : ''}"${many ? ` role="region" aria-roledescription="גלריה" aria-label="תמונות ${esc(SITE.rabbi)}"` : ''}>
-        <div class="ag-track">${ph.map((p, i) => `<img src="${r}assets/${esc(p.file)}" alt="${esc(p.alt || SITE.rabbi)}"${p.pos ? ` style="object-position:${esc(p.pos)}"` : ''}${i ? ' loading="lazy"' : ''}>`).join('')}</div>
+        <div class="ag-track"${many ? ' tabindex="0" role="group" aria-label="התמונות, מעבר בחיצי המקלדת"' : ''}>${ph.map((p, i) => `<img src="${r}assets/${esc(p.file)}" alt="${esc(p.alt || SITE.rabbi)}"${p.pos ? ` style="object-position:${esc(p.pos)}"` : ''}${i ? ' loading="lazy"' : ''}>`).join('')}</div>
         ${many ? `<button class="ag-btn ag-prev" type="button" aria-label="לתמונה הקודמת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
         <button class="ag-btn ag-next" type="button" aria-label="לתמונה הבאה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
         <div class="ag-dots">${ph.map((_, i) => `<button type="button" aria-label="תמונה ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('')}</div>` : ''}
@@ -735,6 +752,41 @@ ${others.length ? `<section class="section section-alt">
   });
 }
 
+// Accessibility statement (linked from the accessibility button and the footer of every page).
+// Update the date and the known limitations whenever accessibility changes.
+out('accessibility/index.html', layout({
+  depth: 1, title: 'הצהרת נגישות', canonical: 'accessibility/',
+  description: `הצהרת הנגישות של אתר ${SITE.name}: מה הונגש, מה עדיין מוגבל ואיך פונים אלינו.`,
+  body: (r) => `<section class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><a href="${r}">ראשי</a></nav>
+    <h1>הצהרת נגישות</h1>
+  </div></section>
+  <section class="section"><div class="wrap statement">
+    <p>חשוב לנו שכל אדם יוכל ללמוד באתר, גם אנשים עם מוגבלות. ההצהרה עודכנה לאחרונה ב-27 בדצמבר 2026.</p>
+    <h2>כפתור הנגישות</h2>
+    <p>בראש כל עמוד, ליד כפתור המצב הכהה, יש כפתור נגישות. אפשר להגדיל בו את הטקסט, להפעיל ניגודיות גבוהה, להדגיש קישורים ולעצור אנימציות. הבחירה נשמרת בדפדפן שלכם.</p>
+    <h2>מה הונגש באתר</h2>
+    <ul>
+      <li>אפשר לנווט באתר ולהפעיל אותו מהמקלדת, ולדלג ישר לתוכן העמוד.</li>
+      <li>לעמודים יש מבנה של כותרות ואזורים, ולתמונות ולכפתורים יש תיאור בטקסט.</li>
+      <li>את המאמרים אפשר לקרוא כטקסט רגיל בעמוד, ולא רק כקובץ PDF.</li>
+      <li>האתר מתאים לטלפון, לטאבלט ולמחשב.</li>
+    </ul>
+    <h2>רמת הנגישות</h2>
+    <p>האתר נבנה לפי הנחיות WCAG לרמה AA, שעליהן מבוסס התקן הישראלי ת"י 5568, ועומד בהן באופן חלקי. חלק מהצבעים בעיצוב הרגיל חלשים מהנדרש, ולכן יש באתר מצב "ניגודיות גבוהה".</p>
+    <p>בדקנו את האתר בכלי בדיקה אוטומטי ובשימוש במקלדת, בדפדפן מסוג כרום. עדיין לא בדקנו אותו עם תוכנת הקראה.</p>
+    <h2>מה עדיין מוגבל</h2>
+    <ul>
+      <li>הקבצים "המדריך המקוצר לאבל" ו"פסקי נדה" (תדפיס) אינם מונגשים לתוכנות הקראה.</li>
+      <li>שאר קובצי ה-PDF לא נבדקו במלואם.</li>
+      <li>לשיעורים המוקלטים לא הוספנו כתוביות או תמלול.</li>
+      <li>נגן הסרטונים שייך ליוטיוב, והנגישות שלו תלויה בהם.</li>
+    </ul>
+    <h2>נתקלתם בבעיה?</h2>
+    <p>כתבו לנו ל-<a href="mailto:${esc(SITE.creditEmail)}" dir="ltr">${esc(SITE.creditEmail)}</a>. כדאי לציין באיזה עמוד הייתם, מה ניסיתם לעשות ובאיזה מכשיר או תוכנת הקראה השתמשתם. אפשר גם לבקש תוכן מסוים בצורה נגישה.</p>
+  </div></section>`,
+}));
+
 // 404
 out('404.html', layout({
   depth: 0, absolute: true, title: 'הדף לא נמצא',
@@ -758,7 +810,7 @@ out('assets/index.json', JSON.stringify({
 const day = (iso) => (iso || '').slice(0, 10);
 const newestDay = (list) => list.reduce((m, v) => (day(v?.publishedAt) > m ? day(v.publishedAt) : m), '');
 const siteDay = newestDay(videos);
-const urls = [['', siteDay], ['search/', siteDay], ...(BOOKS.length ? [['books/', '']] : []), ...(SITE.showAbout ? [['about/', '']] : []),
+const urls = [['', siteDay], ['search/', siteDay], ['accessibility/', ''], ...(BOOKS.length ? [['books/', '']] : []), ...(SITE.showAbout ? [['about/', '']] : []),
   ...(articles.length ? [['articles/', ''], ...articles.map((a) => [`articles/${a.slug}/`, ''])] : []),
   ...topics.map((t) => [`topic/${t.slug}/`, newestDay(t.ids.map((id) => data.videos[id]))]), ...videos.map((v) => [`lesson/${v.id}/`, day(v.publishedAt)])];
 out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${SITE.url}${u}</loc>${/^\d{4}-\d\d-\d\d$/.test(d) ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`);

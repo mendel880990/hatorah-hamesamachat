@@ -813,5 +813,5 @@ html.pdfv-open, html.pdfv-open body { overflow: hidden; }
 
 /* small round portrait beside the rabbi's name on the home page */
 .hero h1 em { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
-.hero-avatar { width: 84px; height: 84px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--gold), var(--shadow); }
-@media (max-width: 520px) { .hero h1 em { gap: 14px; } .hero-avatar { width: 72px; height: 72px; } }
+.hero-avatar { width: 132px; height: 132px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--gold), var(--shadow); }
+@media (max-width: 520px) { .hero h1 em { gap: 14px; } .hero-avatar { width: 108px; height: 108px; } }

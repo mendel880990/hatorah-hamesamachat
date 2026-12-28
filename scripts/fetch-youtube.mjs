@@ -1,6 +1,6 @@
 // Pulls every playlist and lesson from the YouTube channel into data/channel.json.
 // Needs YOUTUBE_API_KEY in .env (locally) or in the environment (GitHub Actions).
-import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CHANNEL_ID } from '../src/config.mjs';
@@ -109,6 +109,18 @@ const out = {
   videos,
 };
 
+// Safety: if a big part of the lessons is suddenly missing, stop here. Nothing is published and the live site stays as it is.
+// For a real clean-up: Actions → Run workflow → tick "allow_removals".
+const dataFile = path.join(root, 'data', 'channel.json');
+if (existsSync(dataFile) && process.env.ALLOW_REMOVALS !== 'true') {
+  const before = Object.keys(JSON.parse(readFileSync(dataFile, 'utf8')).videos).length;
+  const after = Object.keys(videos).length;
+  if (after < before * 0.8) {
+    console.error(`::error::יוטיוב החזיר רק ${after} שיעורים מתוך ${before}. האתר לא עודכן ונשאר כמו שהוא.`);
+    process.exit(1);
+  }
+}
+
 mkdirSync(path.join(root, 'data'), { recursive: true });
-writeFileSync(path.join(root, 'data', 'channel.json'), JSON.stringify(out, null, 1));
+writeFileSync(dataFile, JSON.stringify(out, null, 1));
 console.log(`נמשכו ${out.playlists.length} פלייליסטים ו-${Object.keys(videos).length} שיעורים.`);

@@ -112,6 +112,15 @@ async function m4aSeconds(id) {
 const old = existsSync(dataFile) ? JSON.parse(readFileSync(dataFile, 'utf8')) : { sources: [] };
 const known = new Map(old.sources.flatMap((s) => s.files).map((f) => [f.id, f]));
 const now = new Date().toISOString();
+// Safety: if a folder suddenly comes back empty, or more than 2 recordings vanish from it at once, it is treated
+// as a fault and its last list is kept. For a real clean-up: Actions → Run workflow → tick "allow_removals".
+const ALLOW_REMOVALS = process.env.ALLOW_REMOVALS === 'true';
+const MAX_REMOVED = 2;
+const suspicious = (before, after) => {
+  if (ALLOW_REMOVALS || !before.length) return false;
+  const ids = new Set(after.map((f) => f.id));
+  return !after.length || before.filter((f) => !ids.has(f.id)).length > MAX_REMOVED;
+};
 
 try {
   const sources = [];
@@ -119,6 +128,12 @@ try {
     let files, how;
     try { if (!KEY) throw new Error('no key'); files = await listWithApi(src.folderId); how = 'API'; }
     catch { files = await listWithPage(src.folderId); how = 'page'; }
+    const before = old.sources.find((s) => s.folderId === src.folderId)?.files || [];
+    if (suspicious(before, files)) {
+      console.warn(`::warning::Drive ${src.folderId}: ${before.length} הקלטות ירדו ל-${files.length}. הרשימה הקודמת נשמרה ולא נמחק דבר.`);
+      sources.push({ folderId: src.folderId, files: before });
+      continue;
+    }
     const list = [];
     for (const f of files) {
       const prev = known.get(f.id) || {};

@@ -8,11 +8,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      allow_removals:
+        description: 'Many lessons or recordings were removed on purpose'
+        type: boolean
+        default: false
 
-permissions:
-  contents: write # to save compressed recordings (media/audio) back to the repository
-  pages: write
-  id-token: write
+# Each job gets only the permissions it needs. Actions are locked to an exact version (commit), so they
+# cannot change without us; to update one, replace the commit and the version comment next to it.
+permissions: {}
 
 concurrency:
   group: pages
@@ -21,9 +25,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to save compressed recordings (media/audio) back to the repository
+    env:
+      ALLOW_REMOVALS: ${{ inputs.allow_removals || false }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Fetch lessons from YouTube
@@ -41,24 +51,29 @@ jobs:
       # Keeps the compressed recordings and the Drive list in the repository, so each is processed once.
       - name: Save new recordings
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p media/audio
           git add -A data/drive.json media/audio
-          git diff --cached --quiet || (git commit -q -m "Audio: sync recordings from Google Drive" && git push -q)
+          git diff --cached --quiet || (git commit -q -m "Audio: sync recordings from Google Drive" && git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}")
       - name: Build site
         run: node scripts/build.mjs
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
           path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

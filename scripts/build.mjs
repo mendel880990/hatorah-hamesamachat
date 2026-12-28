@@ -1,5 +1,6 @@
 // Builds the static site from data/channel.json into dist/.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { SITE, TOPIC_SLUGS, TOPIC_ORDER, MORE_TOPIC, TOPIC_DESCRIPTIONS, BOOKS, ABOUT, DOWNLOADS, BOOKLETS, ARTICLES, DRIVE_SOURCES } from '../src/config.mjs';
@@ -124,6 +125,29 @@ const isoDur = (s) => `PT${Math.floor(s / 3600) ? Math.floor(s / 3600) + 'H' : '
 const crumbs = (...items) => ({ '@type': 'BreadcrumbList', itemListElement: [['ראשי', ''], ...items].map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.url + u })) });
 const ldScript = (ld) => (ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [].concat(ld) }).replace(/</g, '\\u003c')}</script>\n` : '');
 
+// Small script that runs in the head of every page, before it is drawn.
+const BOOT = `try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+// Accessibility choices (see the accessibility button), applied before the page is drawn.
+try{var a=JSON.parse(localStorage.getItem('tm-a11y')||'{}'),d=document.documentElement.dataset;if(a.contrast)d.contrast='1';if(a.links)d.links='1';if(a.still)d.still='1';if(a.text)d.text=a.text}catch(e){}
+// Reveal-on-scroll: hide blocks until they scroll into view (skipped for reduced motion; undone if the script never starts).
+try{if('IntersectionObserver' in window&&!document.documentElement.dataset.still&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}`;
+/* Content-Security-Policy: the only places the browser may load things from. A new outside service
+   (another player, form, statistics…) must be added here, otherwise the browser blocks it. */
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'wasm-unsafe-eval' 'sha256-${createHash('sha256').update(BOOT).digest('base64')}' https://www.youtube.com`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://*.ytimg.com",
+  "connect-src 'self'",
+  "media-src 'self'",
+  "worker-src 'self' blob:",
+  'frame-src https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com',
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+
 function layout({ depth, title, description, image, canonical, active, body, absolute, ld }) {
   const r = absolute ? BASE_PATH : depth ? '../'.repeat(depth) : './';
   const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} – ${SITE.tagline}`;
@@ -134,6 +158,7 @@ function layout({ depth, title, description, image, canonical, active, body, abs
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(clip(desc, 160))}">
@@ -151,11 +176,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : `<meta property
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#faf6ee">
-${ldScript(ld)}<script>try{var t=localStorage.getItem('tm-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
-// Accessibility choices (see the accessibility button), applied before the page is drawn.
-try{var a=JSON.parse(localStorage.getItem('tm-a11y')||'{}'),d=document.documentElement.dataset;if(a.contrast)d.contrast='1';if(a.links)d.links='1';if(a.still)d.still='1';if(a.text)d.text=a.text}catch(e){}
-// Reveal-on-scroll: hide blocks until they scroll into view (skipped for reduced motion; undone if the script never starts).
-try{if('IntersectionObserver' in window&&!document.documentElement.dataset.still&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('rv-on');setTimeout(function(){if(!window.__rv)h.classList.remove('rv-on')},3000)}}catch(e){}</script>
+${ldScript(ld)}<script>${BOOT}</script>
 <link rel="icon" href="${r}assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${r}assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="icon" href="${r}assets/icon-192.png" type="image/png" sizes="192x192">
